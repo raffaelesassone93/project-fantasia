@@ -81,7 +81,7 @@ var DEFS = {
       atk: "Folli artigli",
       dice: [2, 4],
       range: "In mischia: salta a L come il cavallo e attacca solo atterrando sulla casella della preda",
-      ability: "<b>Passiva:</b> si muove a L come il cavallo degli scacchi, ma attacca <b>solo se atterra sulla casella di un avversario</b>, avvinghiandosi a lui: niente doppio salto, e se atterra su una casella vuota in quel turno non attacca. Se è già avvinghiata a una preda può colpirla di nuovo senza muoversi. Quando colpisce resta afferrata all'avversario, che nel turno successivo non può attaccare: può solo muoversi per sganciarsi o far agire un altro pezzo. Finché è afferrato subisce 1 danno a ogni fine round."
+      ability: "<b>Passiva:</b> si muove a L come il cavallo degli scacchi, ma attacca <b>solo se atterra sulla casella di un avversario</b>, avvinghiandosi a lui: niente doppio salto, e se atterra su una casella vuota in quel turno non attacca. Se è già avvinghiata a una preda può colpirla di nuovo senza muoversi. Quando colpisce afferra l'avversario: nel turno successivo la pedina afferrata può solo scappare sganciandosi — <b>ma se scappa, in quel turno non può attaccare</b> — oppure il suo giocatore può far agire un altro pezzo. Se resta afferrata, subisce 1 danno a fine del suo turno."
     },
     bishop: {
       name: "Assalitore bestiale",
@@ -90,7 +90,7 @@ var DEFS = {
       dice: null,
       fixed: 2,
       range: "A distanza: in diagonale, su tutta la linea di visuale",
-      ability: "<b>Passiva:</b> fa sempre 2 danni e colpisce tutte le pedine di ogni casella in diagonale, alleati compresi (fuoco amico)."
+      ability: "<b>Passiva:</b> fa sempre 2 danni e colpisce tutte le pedine di ogni casella in diagonale, alleati compresi (fuoco amico). Se sulla linea incontra una pedina protetta dallo scudo della Guardia nera, i colpi si bloccano sullo scudo: la linea si ferma lì e chi sta dietro è salvo."
     },
     queen: {
       name: "Signora dei mostri",
@@ -112,8 +112,8 @@ var DEFS = {
 };
 var MIRROR_OPTIONS = [
   { key: "pawn", label: "Mostro aberrante — Egida aberrante", desc: "3 dadi da 2 in mischia, in linea orizzontale/verticale. Nessuna abilità." },
-  { key: "knight", label: "Bestia rituale — Folli artigli", desc: "2 dadi da 4 in mischia in linea: afferra il nemico occupando la sua casella (1 danno a fine round, non può attaccare)." },
-  { key: "bishop", label: "Assalitore bestiale — Fendenti infuocati", desc: "Sempre 2 danni a distanza: colpisce tutte le pedine sulla linea orizzontale o verticale, fuoco amico compreso." },
+  { key: "knight", label: "Bestia rituale — Folli artigli", desc: "2 dadi da 4 in mischia in linea: afferra il nemico occupando la sua casella (può solo scappare senza attaccare quel turno, o far agire un altro pezzo; se resta afferrato, 1 danno a fine del suo turno)." },
+  { key: "bishop", label: "Assalitore bestiale — Fendenti infuocati", desc: "Sempre 2 danni a distanza: colpisce tutte le pedine sulla linea orizzontale o verticale, fuoco amico compreso. Uno scudo della Guardia nera blocca la linea: chi sta dietro è salvo." },
   { key: "queen", label: "Signora dei mostri — Fuoco del caos", desc: "2 dadi da 4 in mischia in linea. Immune a danni e abilità finché tutti i Mostri aberranti sono vivi." },
   { key: "king", label: "Re agghiacciante — Decapitatore", desc: "2 dadi da 6 in mischia in linea: l'arma più pesante (il Potere del Re non si copia)." },
   { key: "none", label: "Non attivare lo Specchio", desc: "Le Torri bestiali non potranno attaccare per tutta la partita." }
@@ -188,6 +188,7 @@ function mkPiece(S, id, f, t, r, c) {
     trapped: false,
     grabbedBy: null,
     grabbing: null,
+    escapedGrab: false,
     shieldBy: null,
     shieldTarget: null,
     bonusDmg: 0,
@@ -230,12 +231,15 @@ function pushLog(S, html, cls = "") {
 function allMostriAlive(S) {
   return S.pieces.filter((p) => p.faction === "bestie" && p.type === "pawn").every((p) => p.alive);
 }
+function hasShield(S, p) {
+  if (p.shieldBy === null)
+    return false;
+  const g = piece(S, p.shieldBy);
+  return !!g && g.alive;
+}
 function isImmune(S, p) {
-  if (p.shieldBy !== null) {
-    const g = piece(S, p.shieldBy);
-    if (g && g.alive)
-      return "scudo della Guardia nera";
-  }
+  if (hasShield(S, p))
+    return "scudo della Guardia nera";
   if (p.faction === "bestie" && p.type === "queen" && allMostriAlive(S))
     return "immunità della Signora dei mostri";
   if (p.faction === "bestie" && p.type === "rook" && S.mirror === "queen" && allMostriAlive(S))
@@ -371,7 +375,7 @@ function attackSpec(S, p) {
   return { dice: d.dice || null, fixed: d.fixed || null, kind, atkName: d.atk };
 }
 function attackOptions(S, p) {
-  if (!p.alive || p.trapped || p.grabbedBy !== null)
+  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab)
     return [];
   const spec = attackSpec(S, p);
   if (!spec)
@@ -415,8 +419,11 @@ function attackOptions(S, p) {
       let r = p.r + d[0], c = p.c + d[1], has = false;
       while (inB(r, c)) {
         squares.push({ r, c });
-        if (at(S, r, c).length)
+        const occ = at(S, r, c);
+        if (occ.length)
           has = true;
+        if (occ.some((q) => hasShield(S, q)))
+          break;
         r += d[0];
         c += d[1];
       }
@@ -435,7 +442,10 @@ function lineTargets(S, p, d) {
   const res = [];
   let r = p.r + d[0], c = p.c + d[1];
   while (inB(r, c)) {
-    at(S, r, c).forEach((q) => res.push(q));
+    const occ = at(S, r, c);
+    occ.forEach((q) => res.push(q));
+    if (occ.some((q) => hasShield(S, q)))
+      break;
     r += d[0];
     c += d[1];
   }
@@ -571,7 +581,8 @@ function doMove(S, p, m, fx) {
     if (b && b.grabbing === p.id)
       b.grabbing = null;
     p.grabbedBy = null;
-    pushLog(S, "✊ <b>" + p.label + "</b> si sgancia dalla presa e si allontana!");
+    p.escapedGrab = true;
+    pushLog(S, "✊ <b>" + p.label + "</b> si sgancia dalla presa e scappa: in questo turno non può attaccare.");
   }
   const preyAtDest = p.faction === "bestie" && p.type === "knight" ? at(S, m.r, m.c).filter((q) => q.faction !== p.faction) : [];
   p.r = m.r;
@@ -632,10 +643,25 @@ function doAttack(S, attacker, opt, fx) {
     pushLog(S, "\uD83D\uDD25 Danno fisso: <b>" + total + "</b>.");
   fx.sfx.push("dice", "dice-land");
   if (opt.kind === "line" && opt.dir) {
-    lineTargets(S, attacker, opt.dir).slice().forEach((t) => {
+    const targets = lineTargets(S, attacker, opt.dir).slice();
+    const shielded = targets.find((t) => hasShield(S, t));
+    let behindShield = false;
+    if (shielded) {
+      let r = shielded.r + opt.dir[0], c = shielded.c + opt.dir[1];
+      while (inB(r, c) && !behindShield) {
+        if (at(S, r, c).length)
+          behindShield = true;
+        r += opt.dir[0];
+        c += opt.dir[1];
+      }
+    }
+    targets.forEach((t) => {
       if (t.alive)
         applyDamage(S, t, total, spec.atkName, fx);
     });
+    if (shielded && behindShield) {
+      pushLog(S, "\uD83D\uDEE1️ I colpi si bloccano sullo scudo di <b>" + shielded.label + "</b>: la linea non perfora e chi sta dietro di lui è salvo.", "o");
+    }
   } else if (opt.targetId !== undefined) {
     const target = piece(S, opt.targetId);
     if (target && target.alive) {
@@ -664,7 +690,7 @@ function doAttack(S, attacker, opt, fx) {
             target.grabbedBy = attacker.id;
             attacker.grabbing = target.id;
             fx.sfx.push("grab");
-            pushLog(S, "✊ <b>" + attacker.label + "</b> afferra <b>" + target.label + "</b>: non potrà attaccare e subirà 1 danno a fine del suo turno.");
+            pushLog(S, "✊ <b>" + attacker.label + "</b> afferra <b>" + target.label + "</b>: nel suo turno potrà solo scappare (senza attaccare in quel turno) o far agire un altro pezzo; se resta afferrato, subirà 1 danno a fine del suo turno.");
           } else {
             pushLog(S, "✊ <b>" + attacker.label + "</b> occupa la casella della preda caduta.");
           }
@@ -705,6 +731,7 @@ function endTurn(S, auto, fx) {
       p.trapped = false;
       pushLog(S, "⛓️ <b>" + p.label + "</b> si libera dalla Freccia magica.");
     }
+    p.escapedGrab = false;
   });
   S.turn = other(cur);
   if (S.turn === S.first)
@@ -817,6 +844,10 @@ function applyGameAction(S, actor, action) {
       const allowed = S.movedId === null || S.castleIds !== null && S.castleIds.includes(p.id);
       if (!allowed)
         return fail("Deve attaccare la pedina che si è mossa.");
+      if (p.grabbedBy !== null)
+        return fail(p.label + " è nella presa della Bestia rituale: può solo scappare o lasciar agire un'altra pedina.");
+      if (p.escapedGrab)
+        return fail(p.label + " ha appena rotto la presa scappando: in questo turno non può attaccare.");
       S.attackerId = p.id;
       fx.sfx.push("select-" + p.faction);
       break;
@@ -827,6 +858,10 @@ function applyGameAction(S, actor, action) {
       const attacker = piece(S, S.attackerId);
       if (!attacker || !attacker.alive || attacker.faction !== actor)
         return fail("Attaccante non valido.");
+      if (attacker.grabbedBy !== null)
+        return fail(attacker.label + " è nella presa della Bestia rituale: può solo scappare o lasciar agire un'altra pedina.");
+      if (attacker.escapedGrab)
+        return fail(attacker.label + " ha appena rotto la presa scappando: in questo turno non può attaccare.");
       const opt = attackOptions(S, attacker).find((o) => o.r === action.r && o.c === action.c);
       if (!opt)
         return fail("Bersaglio fuori portata.");
@@ -972,6 +1007,7 @@ export {
   diceText,
   escHtml,
   freshState,
+  hasShield,
   inB,
   isImmune,
   lineTargets,

@@ -159,6 +159,12 @@ mostra direttamente **Installa app** perché il gioco è la pagina
 principale. La guida resta come ripiego e non rompe nulla; se si vuole,
 nella prossima modifica al gioco si può aggiornare il testo.
 
+## Nota di versione — 26 dicembre 2026, 00:11 CET
+
+- Presa della Bestia rituale: la pedina afferrata che scappa sganciandosi non può attaccare in quello stesso turno (torna a poterlo fare dal turno dopo); se il suo giocatore fa agire un altro pezzo, la pedina afferrata subisce 1 danno a fine turno.
+- Scudo della Guardia nera: l'attacco in linea dell'Assalitore bestiale si blocca sulla prima pedina scudata, di qualsiasi tipo, e chi sta dietro è salvo (vale anche per le Torri bestiali che copiano l'Assalitore con lo Specchio del Caos).
+- Motore di gioco ricompilato dalle regole aggiornate (`server/engine.mjs`).
+
 ## Nota di versione — 25 dicembre 2026, 23:51 CET
 
 - Badge dei punti vita più piccoli: riquadri 24x18 su PC e 22x17 su mobile, SVG con fondo scuro, bordo oro e numero chiaro leggibile (rosso se la pedina è ferita), indipendenti dal tema del telefono.
