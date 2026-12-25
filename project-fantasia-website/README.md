@@ -30,6 +30,16 @@ motore di gioco (`server/engine.ts`) è identico alla versione
 precedente, quindi `server/engine.mjs`, `server.mjs` e `render.yaml`
 sono invariati.
 
+Aggiornamento 25 dicembre 2026, ore 23:33 CET — build più recente dello
+spazio: badge dei punti vita rifatti (niente più rotella bianca
+illeggibile: targhette piccole e scure con bordo oro e numero chiaro in
+grassetto ben leggibile, ancorate all'angolo in basso a destra della
+casella senza coprire la pedina; a metà vita o meno diventano bordeaux
+con bordo rosso). Colori forzati, così nessun tema automatico del
+browser può sbiancarli. Regole, online, IA e voci invariati; il motore
+di gioco (`server/engine.ts`) è identico alla versione precedente,
+quindi `server/engine.mjs`, `server.mjs` e `render.yaml` sono invariati.
+
 ## Perché Render (e non Vercel / Netlify)
 
 Le stanze online hanno bisogno di un server che resti acceso e ricordi le
