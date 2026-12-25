@@ -10,6 +10,7 @@ services:
     name: project-fantasia
     env: node
     plan: free
+    rootDir: project-fantasia-website
     buildCommand: npm install --ignore-scripts
     startCommand: node server.mjs
     healthCheckPath: /healthz
