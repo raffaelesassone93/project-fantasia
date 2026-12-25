@@ -8,8 +8,17 @@ in Chrome funzionano.
 
 Versione del gioco inclusa: quella attuale dello spazio
 `project-fantasia-online` (voce Jaina con paura e aggressività, pulsante
-schermo intero, Bestia rituale corretta, campo di battaglia stile torre,
-manifesto PWA).
+schermo intero, Bestia rituale corretta, manifesto PWA).
+
+Aggiornamento 25 dicembre 2026, ore 22:53 CET — build più recente dello
+spazio: partita centrata a tutta finestra senza scroll di pagina (scacchiera
+e pannello laterale interi, su PC e mobile), menù principale alleggerito
+(particelle dimezzate, niente blur dietro ai pulsanti, entrate più rapide)
+e campo di battaglia rifatto in stile gotico (rosone-portale col Cristallo,
+archi a sesto acuto, guglie, stendardi, caselle in marmo ametista e
+ossidiana con intarsi d'oro). Regole, online, IA e voci invariati; il
+motore di gioco (`server/engine.ts`) non è cambiato rispetto alla
+versione precedente, quindi `server/engine.mjs` è invariato.
 
 ## Perché Render (e non Vercel / Netlify)
 
