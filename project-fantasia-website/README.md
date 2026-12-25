@@ -20,6 +20,16 @@ ossidiana con intarsi d'oro). Regole, online, IA e voci invariati; il
 motore di gioco (`server/engine.ts`) non è cambiato rispetto alla
 versione precedente, quindi `server/engine.mjs` è invariato.
 
+Aggiornamento 25 dicembre 2026, ore 23:24 CET — build più recente dello
+spazio: partita mobile bilanciata (griglia dimensionata sull'altezza
+dello schermo, menu delle azioni con circa la stessa altezza, comandi
+principali sempre visibili in fondo, badge dei punti vita più piccoli e
+leggibili dentro le caselle, nebbia che non sbianca più le pedine,
+artwork precaricati dal menù). Regole, online, IA e voci invariati; il
+motore di gioco (`server/engine.ts`) è identico alla versione
+precedente, quindi `server/engine.mjs`, `server.mjs` e `render.yaml`
+sono invariati.
+
 ## Perché Render (e non Vercel / Netlify)
 
 Le stanze online hanno bisogno di un server che resti acceso e ricordi le
