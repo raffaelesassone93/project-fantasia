@@ -158,3 +158,8 @@ che da lì non si installa). Sul nuovo sito quella guida è superata: Chrome
 mostra direttamente **Installa app** perché il gioco è la pagina
 principale. La guida resta come ripiego e non rompe nulla; se si vuole,
 nella prossima modifica al gioco si può aggiornare il testo.
+
+## Nota di versione — 25 dicembre 2026, 23:51 CET
+
+- Badge dei punti vita più piccoli: riquadri 24x18 su PC e 22x17 su mobile, SVG con fondo scuro, bordo oro e numero chiaro leggibile (rosso se la pedina è ferita), indipendenti dal tema del telefono.
+- Regole, online, IA e voci invariati.
