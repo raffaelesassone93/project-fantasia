@@ -1,0 +1,1 @@
+{"description":"Project Fantàsia — sito web standalone (gioco di strategia di RaffoxVII, online con codice stanza, contro il computer o sullo stesso schermo)","engines":{"node":">=20"},"name":"project-fantasia-website","private":true,"scripts":{"dev":"PORT=3000 node server.mjs","start":"node server.mjs"},"type":"module","version":"1.0.0"}

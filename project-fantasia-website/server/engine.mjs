@@ -1,0 +1,986 @@
+// server/engine.ts
+var ROLE = {
+  pawn: "Pedone",
+  rook: "Torre",
+  knight: "Cavallo",
+  bishop: "Alfiere",
+  queen: "Regina",
+  king: "Re"
+};
+var DEFS = {
+  oscuri: {
+    pawn: {
+      name: "Soldato ombroso",
+      hp: 5,
+      atk: "Eminenza grigia",
+      dice: [3, 2],
+      range: "In mischia: diagonale in avanti",
+      ability: "Nessuna abilità. Se raggiunge l'altro lato della scacchiera, la fazione ottiene +1 danni a ogni attacco (cumulabile)."
+    },
+    rook: {
+      name: "Ombra della torre",
+      hp: 6,
+      atk: "Assalto funesto",
+      dice: [3, 3],
+      range: "In mischia: orizzontale o verticale, non in diagonale",
+      ability: "<b>Passiva:</b> durante il movimento può oltrepassare un alleato posizionandosi subito dopo di esso, non oltre."
+    },
+    knight: {
+      name: "Cavaliere errante",
+      hp: 6,
+      atk: "Freccia magica",
+      dice: [1, 6],
+      range: "A distanza: sull'ultima casella della L, in qualsiasi direzione",
+      ability: "<b>Passiva:</b> la freccia intrappola l'avversario per 1 turno: non potrà muoversi né attaccare."
+    },
+    bishop: {
+      name: "Guardia nera",
+      hp: 6,
+      atk: "Fendente potente",
+      dice: [3, 3],
+      range: "In mischia: in diagonale",
+      ability: "<b>Attiva:</b> tocca un alleato adiacente (non se stessa) e gli dona uno scudo immune a danni e abilità. Ogni round può cambiare bersaglio, purché resti intorno alla pedina da proteggere."
+    },
+    queen: {
+      name: "Regina oscura",
+      hp: 6,
+      atk: "Mietitrice",
+      dice: [2, 4],
+      range: "In mischia: un avversario intorno a sé",
+      ability: "<b>Passiva:</b> finché è sul campo di battaglia, il suo Re può fare 2 passi di movimento."
+    },
+    king: {
+      name: "Re oscuro",
+      hp: 10,
+      atk: "Luna urlante",
+      dice: [2, 6],
+      range: "In mischia: un avversario intorno a sé",
+      ability: "<b>Potere del Re</b> (una sola volta, resta fino a fine partita): un alleato o se stesso ottiene +3 danni; il Re perde 2 PF."
+    }
+  },
+  bestie: {
+    pawn: {
+      name: "Mostro aberrante",
+      hp: 5,
+      atk: "Egida aberrante",
+      dice: [3, 2],
+      range: "In mischia: diagonale in avanti",
+      ability: "Nessuna abilità. Se raggiunge l'altro lato della scacchiera, la fazione ottiene +1 danni a ogni attacco (cumulabile)."
+    },
+    rook: {
+      name: "Torre bestiale",
+      hp: 6,
+      atk: "Specchio del caos",
+      dice: null,
+      range: "Variabile: sempre in linea verticale o orizzontale",
+      ability: "<b>Inizio partita (Specchio del caos):</b> sceglie arma e abilità di un alleato e le usa per tutta la partita, colpendo però sempre per linee verticali o orizzontali secondo il raggio d'azione. Uguale per entrambe le Torri."
+    },
+    knight: {
+      name: "Bestia rituale",
+      hp: 6,
+      atk: "Folli artigli",
+      dice: [2, 4],
+      range: "In mischia: salta a L come il cavallo e attacca solo atterrando sulla casella della preda",
+      ability: "<b>Passiva:</b> si muove a L come il cavallo degli scacchi, ma attacca <b>solo se atterra sulla casella di un avversario</b>, avvinghiandosi a lui: niente doppio salto, e se atterra su una casella vuota in quel turno non attacca. Se è già avvinghiata a una preda può colpirla di nuovo senza muoversi. Quando colpisce resta afferrata all'avversario, che nel turno successivo non può attaccare: può solo muoversi per sganciarsi o far agire un altro pezzo. Finché è afferrato subisce 1 danno a ogni fine round."
+    },
+    bishop: {
+      name: "Assalitore bestiale",
+      hp: 6,
+      atk: "Fendenti infuocati",
+      dice: null,
+      fixed: 2,
+      range: "A distanza: in diagonale, su tutta la linea di visuale",
+      ability: "<b>Passiva:</b> fa sempre 2 danni e colpisce tutte le pedine di ogni casella in diagonale, alleati compresi (fuoco amico)."
+    },
+    queen: {
+      name: "Signora dei mostri",
+      hp: 6,
+      atk: "Fuoco del caos",
+      dice: [2, 4],
+      range: "In mischia: un avversario intorno a sé",
+      ability: "<b>Passiva:</b> finché tutti i Mostri aberranti sono sul campo di battaglia, è immune a danni e abilità."
+    },
+    king: {
+      name: "Re agghiacciante",
+      hp: 10,
+      atk: "Decapitatore",
+      dice: [2, 6],
+      range: "In mischia: un avversario intorno a sé",
+      ability: "<b>Potere del Re</b> (una sola volta, resta fino a fine partita): un alleato crea un legame col Re e condivide i danni con lui finché uno dei due non muore; l'eccesso oltre i PF passa alla pedina legata. Il Re perde 2 PF."
+    }
+  }
+};
+var MIRROR_OPTIONS = [
+  { key: "pawn", label: "Mostro aberrante — Egida aberrante", desc: "3 dadi da 2 in mischia, in linea orizzontale/verticale. Nessuna abilità." },
+  { key: "knight", label: "Bestia rituale — Folli artigli", desc: "2 dadi da 4 in mischia in linea: afferra il nemico occupando la sua casella (1 danno a fine round, non può attaccare)." },
+  { key: "bishop", label: "Assalitore bestiale — Fendenti infuocati", desc: "Sempre 2 danni a distanza: colpisce tutte le pedine sulla linea orizzontale o verticale, fuoco amico compreso." },
+  { key: "queen", label: "Signora dei mostri — Fuoco del caos", desc: "2 dadi da 4 in mischia in linea. Immune a danni e abilità finché tutti i Mostri aberranti sono vivi." },
+  { key: "king", label: "Re agghiacciante — Decapitatore", desc: "2 dadi da 6 in mischia in linea: l'arma più pesante (il Potere del Re non si copia)." },
+  { key: "none", label: "Non attivare lo Specchio", desc: "Le Torri bestiali non potranno attaccare per tutta la partita." }
+];
+var FACTION = {
+  oscuri: { label: "Oscuri", dir: -1 },
+  bestie: { label: "Bestie del Caos", dir: 1 }
+};
+function other(f) {
+  return f === "oscuri" ? "bestie" : "oscuri";
+}
+function freshState(names, timerOn) {
+  const S = {
+    pieces: [],
+    phase: "setup-roll",
+    turn: null,
+    first: null,
+    round: 1,
+    mirror: null,
+    names,
+    timerOn,
+    deadline: null,
+    movedId: null,
+    castleIds: null,
+    attackerId: null,
+    attacked: false,
+    guardiaUsed: {},
+    kingPowerUsed: { oscuri: false, bestie: false },
+    linkAllyId: null,
+    pawnBonus: { oscuri: 0, bestie: 0 },
+    lastMove: null,
+    winner: null,
+    abilitiesUsedThisTurn: false,
+    roll: null,
+    log: [],
+    undo: null,
+    lastEvent: null,
+    seq: 0
+  };
+  setupPieces(S);
+  pushLog(S, "⚔️ Le fazioni si schierano: <b>Oscuri</b> contro <b>Bestie del Caos</b>. Che vinca chi abbatte il Re nemico!", "sys");
+  return S;
+}
+function setupPieces(S) {
+  S.pieces = [];
+  let id = 0;
+  const back = ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"];
+  ["bestie", "oscuri"].forEach((f) => {
+    const backRow = f === "bestie" ? 0 : 7;
+    const pawnRow = f === "bestie" ? 1 : 6;
+    back.forEach((t, c) => {
+      S.pieces.push(mkPiece(S, id++, f, t, backRow, c));
+    });
+    for (let c = 0;c < 8; c++)
+      S.pieces.push(mkPiece(S, id++, f, "pawn", pawnRow, c));
+  });
+}
+function mkPiece(S, id, f, t, r, c) {
+  const d = DEFS[f][t];
+  const variant = S.pieces.filter((q) => q.faction === f && q.type === t).length;
+  return {
+    id,
+    faction: f,
+    type: t,
+    r,
+    c,
+    hp: d.hp,
+    maxHp: d.hp,
+    alive: true,
+    moved: false,
+    variant,
+    trapped: false,
+    grabbedBy: null,
+    grabbing: null,
+    shieldBy: null,
+    shieldTarget: null,
+    bonusDmg: 0,
+    crowned: false,
+    label: d.name
+  };
+}
+function piece(S, id) {
+  return S.pieces[id];
+}
+function alivePieces(S, f) {
+  return S.pieces.filter((p) => p.alive && (!f || p.faction === f));
+}
+function at(S, r, c) {
+  return alivePieces(S).filter((p) => p.r === r && p.c === c);
+}
+function inB(r, c) {
+  return r >= 0 && r < 8 && c >= 0 && c < 8;
+}
+function sqName(r, c) {
+  return ("abcdefgh"[c] ?? "?") + (8 - r);
+}
+function def(p) {
+  return DEFS[p.faction][p.type];
+}
+function playerName(S, f) {
+  return S.names[f] || FACTION[f].label;
+}
+function escHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function logName(S, f) {
+  return escHtml(playerName(S, f));
+}
+function pushLog(S, html, cls = "") {
+  S.log.unshift({ html, cls });
+  if (S.log.length > 60)
+    S.log.length = 60;
+}
+function allMostriAlive(S) {
+  return S.pieces.filter((p) => p.faction === "bestie" && p.type === "pawn").every((p) => p.alive);
+}
+function isImmune(S, p) {
+  if (p.shieldBy !== null) {
+    const g = piece(S, p.shieldBy);
+    if (g && g.alive)
+      return "scudo della Guardia nera";
+  }
+  if (p.faction === "bestie" && p.type === "queen" && allMostriAlive(S))
+    return "immunità della Signora dei mostri";
+  if (p.faction === "bestie" && p.type === "rook" && S.mirror === "queen" && allMostriAlive(S))
+    return "immunità copiata dalla Signora dei mostri";
+  return null;
+}
+function refreshShields(S) {
+  alivePieces(S, "oscuri").filter((p) => p.type === "bishop" && p.shieldTarget !== null).forEach((g) => {
+    const t = piece(S, g.shieldTarget);
+    if (!t || !t.alive || Math.max(Math.abs(t.r - g.r), Math.abs(t.c - g.c)) > 1) {
+      if (t && t.shieldBy === g.id)
+        t.shieldBy = null;
+      g.shieldTarget = null;
+      if (t && t.alive)
+        pushLog(S, "\uD83D\uDEE1️ Lo scudo su <b>" + t.label + "</b> si dissolve: la Guardia nera non è più accanto a lui.", "o");
+    }
+  });
+}
+function movesFor(S, p) {
+  if (!p.alive || p.trapped)
+    return [];
+  let res = [];
+  const dir = FACTION[p.faction].dir;
+  const empty = (r, c) => inB(r, c) && at(S, r, c).length === 0;
+  const add = (r, c, extra) => {
+    res.push({ r, c, ...extra });
+  };
+  if (p.type === "pawn") {
+    if (empty(p.r + dir, p.c)) {
+      add(p.r + dir, p.c);
+      if (!p.moved && empty(p.r + 2 * dir, p.c))
+        add(p.r + 2 * dir, p.c);
+    }
+  } else if (p.type === "knight") {
+    [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach((d) => {
+      const dr = d[0], dc = d[1];
+      const r = p.r + dr, c = p.c + dc;
+      if (!inB(r, c))
+        return;
+      const occ = at(S, r, c);
+      if (occ.length === 0)
+        add(r, c);
+      else if (p.faction === "bestie" && occ.every((q) => q.faction !== p.faction))
+        add(r, c);
+    });
+  } else if (p.type === "king") {
+    let steps = 1;
+    if (p.faction === "oscuri" && alivePieces(S, "oscuri").some((q) => q.type === "queen"))
+      steps = 2;
+    const seen = new Set([p.r + "," + p.c]);
+    let frontier = [{ r: p.r, c: p.c }];
+    for (let s = 0;s < steps; s++) {
+      const next = [];
+      frontier.forEach((cur) => {
+        for (let dr = -1;dr <= 1; dr++)
+          for (let dc = -1;dc <= 1; dc++) {
+            if (!dr && !dc)
+              continue;
+            const r = cur.r + dr, c = cur.c + dc;
+            if (empty(r, c) && !seen.has(r + "," + c)) {
+              seen.add(r + "," + c);
+              add(r, c);
+              next.push({ r, c });
+            }
+          }
+      });
+      frontier = next;
+    }
+    if (!p.moved && p.c === 4) {
+      [[7, 6, 5], [0, 2, 3]].forEach((cfg) => {
+        const rookCol = cfg[0], kingDest = cfg[1], rookDest = cfg[2];
+        const rooks = at(S, p.r, rookCol).filter((q) => q.faction === p.faction && q.type === "rook" && !q.moved);
+        if (!rooks.length)
+          return;
+        const lo = Math.min(p.c, rookCol) + 1, hi = Math.max(p.c, rookCol) - 1;
+        let clear = true;
+        for (let c = lo;c <= hi; c++)
+          if (at(S, p.r, c).length)
+            clear = false;
+        if (!clear)
+          return;
+        res = res.filter((m) => !(m.r === p.r && m.c === kingDest));
+        add(p.r, kingDest, { castle: { rookId: rooks[0].id, rookDestC: rookDest } });
+      });
+    }
+  } else {
+    let dirs = [];
+    if (p.type === "rook" || p.type === "queen")
+      dirs = dirs.concat([[-1, 0], [1, 0], [0, -1], [0, 1]]);
+    if (p.type === "bishop" || p.type === "queen")
+      dirs = dirs.concat([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
+    dirs.forEach((d) => {
+      const dr = d[0], dc = d[1];
+      let r = p.r + dr, c = p.c + dc;
+      while (inB(r, c)) {
+        const occ = at(S, r, c);
+        if (occ.length === 0)
+          add(r, c);
+        else {
+          if (p.faction === "oscuri" && p.type === "rook" && occ.every((q) => q.faction === p.faction)) {
+            if (empty(r + dr, c + dc))
+              add(r + dr, c + dc);
+          }
+          break;
+        }
+        r += dr;
+        c += dc;
+      }
+    });
+  }
+  return res;
+}
+function attackSpec(S, p) {
+  const d = def(p);
+  if (p.faction === "bestie" && p.type === "rook") {
+    if (!S.mirror || S.mirror === "none")
+      return null;
+    const src = DEFS.bestie[S.mirror];
+    const kind = S.mirror === "bishop" ? "line-orth" : S.mirror === "knight" ? "grab-orth" : "orth-adj";
+    return { dice: src.dice || null, fixed: src.fixed || null, kind, atkName: src.atk + " (Specchio del caos)" };
+  }
+  let kind;
+  if (p.type === "pawn")
+    kind = "pawn-diag";
+  else if (p.type === "rook")
+    kind = "orth-adj";
+  else if (p.type === "knight")
+    kind = p.faction === "oscuri" ? "knight-ranged" : "knight-grab";
+  else if (p.type === "bishop")
+    kind = p.faction === "oscuri" ? "diag-adj" : "line-diag";
+  else
+    kind = "around";
+  return { dice: d.dice || null, fixed: d.fixed || null, kind, atkName: d.atk };
+}
+function attackOptions(S, p) {
+  if (!p.alive || p.trapped || p.grabbedBy !== null)
+    return [];
+  const spec = attackSpec(S, p);
+  if (!spec)
+    return [];
+  const res = [];
+  const dir = FACTION[p.faction].dir;
+  const enemyAt = (r, c) => at(S, r, c).filter((q) => q.faction !== p.faction);
+  const addPiece = (q) => {
+    res.push({ r: q.r, c: q.c, targetId: q.id, kind: "piece" });
+  };
+  const adj = (dirs) => dirs.forEach((d) => {
+    const dr = d[0], dc = d[1];
+    if (inB(p.r + dr, p.c + dc))
+      enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
+  });
+  if (spec.kind === "pawn-diag") {
+    [-1, 1].forEach((dc) => {
+      if (inB(p.r + dir, p.c + dc))
+        enemyAt(p.r + dir, p.c + dc).forEach(addPiece);
+    });
+  } else if (spec.kind === "orth-adj" || spec.kind === "grab-orth") {
+    adj([[-1, 0], [1, 0], [0, -1], [0, 1]]);
+  } else if (spec.kind === "diag-adj") {
+    adj([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
+  } else if (spec.kind === "around") {
+    for (let dr = -1;dr <= 1; dr++)
+      for (let dc = -1;dc <= 1; dc++) {
+        if (!dr && !dc)
+          continue;
+        if (inB(p.r + dr, p.c + dc))
+          enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
+      }
+  } else if (spec.kind === "knight-ranged") {
+    adj([[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]);
+  } else if (spec.kind === "knight-grab") {
+    enemyAt(p.r, p.c).forEach(addPiece);
+  } else if (spec.kind === "line-diag" || spec.kind === "line-orth") {
+    const dirs = spec.kind === "line-diag" ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    dirs.forEach((d) => {
+      const squares = [];
+      let r = p.r + d[0], c = p.c + d[1], has = false;
+      while (inB(r, c)) {
+        squares.push({ r, c });
+        if (at(S, r, c).length)
+          has = true;
+        r += d[0];
+        c += d[1];
+      }
+      if (has)
+        squares.forEach((sq) => {
+          res.push({ r: sq.r, c: sq.c, kind: "line", dir: d });
+        });
+    });
+  }
+  if (["pawn-diag", "orth-adj", "diag-adj", "around", "grab-orth"].includes(spec.kind)) {
+    enemyAt(p.r, p.c).forEach(addPiece);
+  }
+  return res;
+}
+function lineTargets(S, p, d) {
+  const res = [];
+  let r = p.r + d[0], c = p.c + d[1];
+  while (inB(r, c)) {
+    at(S, r, c).forEach((q) => res.push(q));
+    r += d[0];
+    c += d[1];
+  }
+  return res;
+}
+function killPiece(S, p, fx) {
+  p.alive = false;
+  p.hp = 0;
+  if (p.shieldBy !== null) {
+    const g = piece(S, p.shieldBy);
+    if (g && g.shieldTarget === p.id)
+      g.shieldTarget = null;
+    p.shieldBy = null;
+  }
+  if (p.shieldTarget !== null) {
+    const t = piece(S, p.shieldTarget);
+    if (t && t.shieldBy === p.id)
+      t.shieldBy = null;
+    p.shieldTarget = null;
+  }
+  if (p.grabbing !== null) {
+    const prey = piece(S, p.grabbing);
+    if (prey && prey.grabbedBy === p.id)
+      prey.grabbedBy = null;
+    p.grabbing = null;
+  }
+  if (p.grabbedBy !== null) {
+    const b = piece(S, p.grabbedBy);
+    if (b && b.grabbing === p.id)
+      b.grabbing = null;
+    p.grabbedBy = null;
+  }
+  if (S.linkAllyId === p.id)
+    S.linkAllyId = null;
+  pushLog(S, "\uD83D\uDC80 <b>" + p.label + "</b> (" + FACTION[p.faction].label + ") cade sul campo di battaglia!", p.faction === "oscuri" ? "o" : "b");
+  fx.sfx.push(p.type === "king" ? "king-death" : "death");
+  if (p.type === "king" && !S.winner) {
+    S.winner = other(p.faction);
+    S.phase = "over";
+    S.deadline = null;
+  }
+}
+function applyDamage(S, target, amount, sourceLabel, fx) {
+  const imm = isImmune(S, target);
+  if (imm) {
+    pushLog(S, "✨ <b>" + target.label + "</b> è immune (" + imm + "): nessun danno da " + sourceLabel + ".");
+    fx.sfx.push("immune");
+    return { dealt: 0, immune: true };
+  }
+  let linkPartner = null;
+  if (target.faction === "bestie" && S.linkAllyId !== null) {
+    const king = alivePieces(S, "bestie").find((q) => q.type === "king");
+    const ally = piece(S, S.linkAllyId);
+    if (king && ally && ally.alive) {
+      if (target.id === ally.id)
+        linkPartner = king;
+      else if (target.id === king.id)
+        linkPartner = ally;
+    }
+  }
+  if (linkPartner && amount > target.hp) {
+    const overflow = amount - target.hp;
+    pushLog(S, "\uD83D\uDD17 Il legame si spezza: <b>" + target.label + "</b> assorbe " + target.hp + " danni e cade, <b>" + overflow + "</b> danni in eccesso passano a <b>" + linkPartner.label + "</b>.");
+    S.linkAllyId = null;
+    target.hp = 0;
+    killPiece(S, target, fx);
+    if (linkPartner.alive) {
+      const imm2 = isImmune(S, linkPartner);
+      if (imm2)
+        pushLog(S, "✨ <b>" + linkPartner.label + "</b> è immune (" + imm2 + "): l'eccesso si dissolve.");
+      else {
+        linkPartner.hp -= overflow;
+        pushLog(S, "\uD83D\uDCA5 <b>" + linkPartner.label + "</b> scende a " + Math.max(0, linkPartner.hp) + " PF.");
+        if (linkPartner.hp <= 0)
+          killPiece(S, linkPartner, fx);
+      }
+    }
+    return { dealt: amount, immune: false };
+  }
+  target.hp -= amount;
+  fx.sfx.push("hit");
+  pushLog(S, "\uD83D\uDCA5 <b>" + target.label + "</b> subisce <b>" + amount + "</b> danni da " + sourceLabel + " → " + Math.max(0, target.hp) + " PF.");
+  if (target.hp <= 0)
+    killPiece(S, target, fx);
+  return { dealt: amount, immune: false };
+}
+function kingPaysCost(S, f, fx) {
+  const king = alivePieces(S, f).find((q) => q.type === "king");
+  if (!king)
+    return;
+  king.hp -= 2;
+  pushLog(S, "\uD83D\uDC51 <b>" + king.label + "</b> paga il prezzo del potere: −2 PF → " + Math.max(0, king.hp) + " PF.", f === "oscuri" ? "o" : "b");
+  if (king.hp <= 0)
+    killPiece(S, king, fx);
+}
+function badges(S, p) {
+  const b = [];
+  if (p.shieldBy !== null)
+    b.push("\uD83D\uDEE1️");
+  if (p.trapped)
+    b.push("⛓️");
+  if (p.grabbedBy !== null)
+    b.push("✊");
+  if (S.linkAllyId === p.id || p.faction === "bestie" && p.type === "king" && S.linkAllyId !== null)
+    b.push("\uD83D\uDD17");
+  if (p.crowned)
+    b.push("\uD83D\uDC51");
+  return b;
+}
+function rollDie(sides) {
+  return 1 + Math.floor(Math.random() * sides);
+}
+function startTurnTimer(S) {
+  S.deadline = S.timerOn && (S.phase === "move" || S.phase === "action") ? Date.now() + 60000 : null;
+}
+function doMove(S, p, m, fx) {
+  S.undo = {
+    pieces: JSON.parse(JSON.stringify(S.pieces)),
+    pawnBonus: { ...S.pawnBonus },
+    lastMove: S.lastMove ? JSON.parse(JSON.stringify(S.lastMove)) : null
+  };
+  const from = { r: p.r, c: p.c };
+  if (p.grabbing !== null) {
+    const prey = piece(S, p.grabbing);
+    if (prey && prey.grabbedBy === p.id)
+      prey.grabbedBy = null;
+    p.grabbing = null;
+    if (prey)
+      pushLog(S, "✊ <b>" + p.label + "</b> lascia la presa su " + prey.label + ".");
+  }
+  if (p.grabbedBy !== null) {
+    const b = piece(S, p.grabbedBy);
+    if (b && b.grabbing === p.id)
+      b.grabbing = null;
+    p.grabbedBy = null;
+    pushLog(S, "✊ <b>" + p.label + "</b> si sgancia dalla presa e si allontana!");
+  }
+  const preyAtDest = p.faction === "bestie" && p.type === "knight" ? at(S, m.r, m.c).filter((q) => q.faction !== p.faction) : [];
+  p.r = m.r;
+  p.c = m.c;
+  p.moved = true;
+  S.lastMove = { from, to: { r: m.r, c: m.c } };
+  S.movedId = p.id;
+  S.attackerId = p.id;
+  S.castleIds = null;
+  if (preyAtDest.length) {
+    pushLog(S, "\uD83D\uDD25✊ <b>" + p.label + "</b> salta a L " + sqName(from.r, from.c) + " → " + sqName(m.r, m.c) + " e atterra su <b>" + preyAtDest[0].label + "</b>: ora può avvinghiarsi e colpire con i Folli artigli.", "b");
+  } else {
+    pushLog(S, (p.faction === "oscuri" ? "\uD83C\uDF11" : "\uD83D\uDD25") + " <b>" + p.label + "</b> si muove " + sqName(from.r, from.c) + " → " + sqName(m.r, m.c) + ".", p.faction === "oscuri" ? "o" : "b");
+  }
+  if (m.castle) {
+    const rook = piece(S, m.castle.rookId);
+    if (rook) {
+      rook.c = m.castle.rookDestC;
+      rook.moved = true;
+      S.castleIds = [p.id, rook.id];
+      pushLog(S, "\uD83C\uDFF0 <b>Arrocco!</b> " + rook.label + " si sposta in " + sqName(rook.r, rook.c) + ". Potrà attaccare il Re oppure la Torre.", p.faction === "oscuri" ? "o" : "b");
+    }
+  }
+  if (p.type === "pawn" && !p.crowned && (p.faction === "oscuri" && p.r === 0 || p.faction === "bestie" && p.r === 7)) {
+    p.crowned = true;
+    S.pawnBonus[p.faction] += 1;
+    pushLog(S, "\uD83D\uDC51 <b>" + p.label + "</b> raggiunge l'altro lato della scacchiera! La fazione ottiene <b>+1 danni</b> a ogni attacco (totale +" + S.pawnBonus[p.faction] + ").", p.faction === "oscuri" ? "o" : "b");
+    fx.sfx.push("crown");
+  }
+  refreshShields(S);
+  S.phase = "action";
+  fx.sfx.push(m.castle ? "castle" : "move");
+}
+function doAttack(S, attacker, opt, fx) {
+  const spec = attackSpec(S, attacker);
+  if (!spec)
+    return null;
+  const bonus = S.pawnBonus[attacker.faction] + attacker.bonusDmg;
+  pushLog(S, (attacker.faction === "oscuri" ? "\uD83C\uDF11" : "\uD83D\uDD25") + " <b>" + attacker.label + "</b> usa <b>" + spec.atkName + "</b>!", attacker.faction === "oscuri" ? "o" : "b");
+  fx.sfx.push(spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire" : spec.kind === "knight-ranged" ? "magic" : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab" : "slash");
+  let faces, sum, sides;
+  if (spec.fixed) {
+    faces = [spec.fixed];
+    sum = spec.fixed;
+    sides = 0;
+  } else {
+    const [n, sd] = spec.dice;
+    sides = sd;
+    faces = Array.from({ length: n }, () => rollDie(sd));
+    sum = faces.reduce((a, b) => a + b, 0);
+  }
+  const total = sum + bonus;
+  if (bonus)
+    pushLog(S, "\uD83C\uDFB2 Dadi: " + faces.join(" + ") + " = " + sum + ", più <b>+" + bonus + " bonus</b> → <b>" + total + " danni</b>.");
+  else if (!spec.fixed)
+    pushLog(S, "\uD83C\uDFB2 Dadi: " + faces.join(" + ") + " = <b>" + total + " danni</b>.");
+  else
+    pushLog(S, "\uD83D\uDD25 Danno fisso: <b>" + total + "</b>.");
+  fx.sfx.push("dice", "dice-land");
+  if (opt.kind === "line" && opt.dir) {
+    lineTargets(S, attacker, opt.dir).slice().forEach((t) => {
+      if (t.alive)
+        applyDamage(S, t, total, spec.atkName, fx);
+    });
+  } else if (opt.targetId !== undefined) {
+    const target = piece(S, opt.targetId);
+    if (target && target.alive) {
+      const res = applyDamage(S, target, total, spec.atkName, fx);
+      if (res.immune && spec.kind === "knight-grab") {
+        pushLog(S, "✊ <b>" + attacker.label + "</b> è atterrata su <b>" + target.label + "</b>, ma è immune: non riesce ad avvinghiarsi e la preda resta libera.");
+      }
+      if (!res.immune) {
+        if (spec.kind === "knight-ranged" && target.alive) {
+          target.trapped = true;
+          fx.sfx.push("trap");
+          pushLog(S, "⛓️ <b>" + target.label + "</b> è intrappolato dalla Freccia magica: nel suo turno non potrà muoversi né attaccare.");
+        }
+        if (spec.kind === "knight-grab" || spec.kind === "grab-orth") {
+          if (attacker.grabbing !== null && attacker.grabbing !== target.id) {
+            const old = piece(S, attacker.grabbing);
+            if (old && old.grabbedBy === attacker.id)
+              old.grabbedBy = null;
+            attacker.grabbing = null;
+          }
+          attacker.r = target.r;
+          attacker.c = target.c;
+          attacker.moved = true;
+          S.lastMove = { from: S.lastMove ? S.lastMove.from : { r: attacker.r, c: attacker.c }, to: { r: target.r, c: target.c } };
+          if (target.alive) {
+            target.grabbedBy = attacker.id;
+            attacker.grabbing = target.id;
+            fx.sfx.push("grab");
+            pushLog(S, "✊ <b>" + attacker.label + "</b> afferra <b>" + target.label + "</b>: non potrà attaccare e subirà 1 danno a fine del suo turno.");
+          } else {
+            pushLog(S, "✊ <b>" + attacker.label + "</b> occupa la casella della preda caduta.");
+          }
+        }
+      }
+    }
+  }
+  S.attacked = true;
+  refreshShields(S);
+  return {
+    faces,
+    sides,
+    fixed: !!spec.fixed,
+    label: spec.fixed ? "danno base" : spec.dice[0] + "d" + sides,
+    total: sum,
+    bonus,
+    seq: S.seq + 1
+  };
+}
+function endTurn(S, auto, fx) {
+  if (!S.turn)
+    return;
+  const cur = S.turn;
+  if (auto)
+    pushLog(S, "⏳ La clessidra è scaduta: il turno passa automaticamente.", "sys");
+  alivePieces(S, cur).filter((p) => p.grabbedBy !== null).slice().forEach((p) => {
+    if (!p.alive)
+      return;
+    pushLog(S, "✊ La presa si stringe su <b>" + p.label + "</b>: 1 danno a fine round.");
+    applyDamage(S, p, 1, "la presa della Bestia rituale", fx);
+  });
+  if (S.phase === "over") {
+    fx.sfx.push("win");
+    return;
+  }
+  alivePieces(S, cur).forEach((p) => {
+    if (p.trapped) {
+      p.trapped = false;
+      pushLog(S, "⛓️ <b>" + p.label + "</b> si libera dalla Freccia magica.");
+    }
+  });
+  S.turn = other(cur);
+  if (S.turn === S.first)
+    S.round++;
+  S.phase = "move";
+  S.movedId = null;
+  S.castleIds = null;
+  S.attackerId = null;
+  S.attacked = false;
+  S.guardiaUsed = {};
+  S.abilitiesUsedThisTurn = false;
+  S.undo = null;
+  refreshShields(S);
+  pushLog(S, "— Turno di <b>" + logName(S, S.turn) + "</b> (" + FACTION[S.turn].label + "), round " + S.round + " —", "sys");
+  fx.sfx.push("turn:" + S.turn);
+  startTurnTimer(S);
+}
+function applyGameAction(S, actor, action) {
+  const fx = { sfx: [] };
+  let dice = null;
+  const fail = (error) => ({ ok: false, error });
+  const myTurn = S.turn === actor && (S.phase === "move" || S.phase === "action");
+  switch (action.type) {
+    case "rollFirst": {
+      if (S.phase !== "setup-roll")
+        return fail("Il dado iniziale è già stato tirato.");
+      const a = rollDie(6), b = rollDie(6);
+      S.roll = { oscuri: a, bestie: b };
+      fx.sfx.push("dice", "dice-land");
+      if (a === b) {
+        pushLog(S, "\uD83C\uDFB2 Dado iniziale: " + a + " contro " + b + " — pareggio, si ritira.", "sys");
+      } else {
+        S.first = a > b ? "oscuri" : "bestie";
+        S.turn = S.first;
+        S.phase = "setup-mirror";
+        pushLog(S, "\uD83C\uDFB2 Dado iniziale: Oscuri " + a + ", Bestie " + b + ". Prima mossa a <b>" + logName(S, S.first) + "</b> (" + FACTION[S.first].label + ").", "sys");
+        fx.sfx.push("success");
+      }
+      break;
+    }
+    case "mirror": {
+      if (S.phase !== "setup-mirror")
+        return fail("Lo Specchio del Caos si sceglie solo in preparazione.");
+      if (actor !== "bestie")
+        return fail("Lo Specchio del Caos lo sceglie il giocatore delle Bestie.");
+      if (!MIRROR_OPTIONS.some((o) => o.key === action.key))
+        return fail("Scelta dello Specchio non valida.");
+      S.mirror = action.key;
+      if (action.key === "none") {
+        pushLog(S, "\uD83E\uDE9E Le Bestie <b>non attivano</b> lo Specchio del Caos: le Torri bestiali non attaccheranno.", "b");
+        fx.sfx.push("turn:" + S.turn);
+      } else {
+        const src = DEFS.bestie[action.key];
+        pushLog(S, "\uD83E\uDE9E <b>Specchio del Caos</b>: le Torri bestiali copiano <b>" + src.name + "</b> — " + src.atk + ", sempre in linea orizzontale/verticale.", "b");
+        fx.sfx.push("mirror");
+      }
+      S.phase = "move";
+      pushLog(S, "— Turno di <b>" + logName(S, S.turn) + "</b> (" + FACTION[S.turn].label + "), round 1 —", "sys");
+      startTurnTimer(S);
+      break;
+    }
+    case "move": {
+      if (!myTurn || S.phase !== "move")
+        return fail("Non è il tuo momento di muoverti.");
+      const p = piece(S, action.pieceId);
+      if (!p || !p.alive || p.faction !== actor)
+        return fail("Pedina non valida.");
+      const m = movesFor(S, p).find((mv) => mv.r === action.r && mv.c === action.c);
+      if (!m)
+        return fail("Mossa non consentita per questa pedina.");
+      doMove(S, p, m, fx);
+      break;
+    }
+    case "skipMove": {
+      if (!myTurn || S.phase !== "move")
+        return fail("Non puoi saltare il movimento ora.");
+      S.phase = "action";
+      S.attackerId = null;
+      fx.sfx.push("click");
+      break;
+    }
+    case "backToMove": {
+      if (!myTurn || S.phase !== "action" || S.movedId !== null || S.attacked || S.abilitiesUsedThisTurn)
+        return fail("Non puoi più tornare al movimento.");
+      S.phase = "move";
+      fx.sfx.push("click");
+      break;
+    }
+    case "undoMove": {
+      if (!myTurn || S.phase !== "action" || S.movedId === null || S.attacked || S.abilitiesUsedThisTurn || !S.undo)
+        return fail("Il movimento non si può più annullare.");
+      S.pieces = S.undo.pieces;
+      S.pawnBonus = S.undo.pawnBonus;
+      S.lastMove = S.undo.lastMove;
+      S.movedId = null;
+      S.castleIds = null;
+      S.attackerId = null;
+      S.phase = "move";
+      S.undo = null;
+      pushLog(S, "↩ Movimento annullato.");
+      fx.sfx.push("click");
+      break;
+    }
+    case "chooseAttacker": {
+      if (!myTurn || S.phase !== "action" || S.attacked)
+        return fail("Non puoi scegliere chi attacca ora.");
+      const p = piece(S, action.pieceId);
+      if (!p || !p.alive || p.faction !== actor)
+        return fail("Pedina non valida.");
+      const allowed = S.movedId === null || S.castleIds !== null && S.castleIds.includes(p.id);
+      if (!allowed)
+        return fail("Deve attaccare la pedina che si è mossa.");
+      S.attackerId = p.id;
+      fx.sfx.push("select-" + p.faction);
+      break;
+    }
+    case "attack": {
+      if (!myTurn || S.phase !== "action" || S.attacked || S.attackerId === null)
+        return fail("Non puoi attaccare ora.");
+      const attacker = piece(S, S.attackerId);
+      if (!attacker || !attacker.alive || attacker.faction !== actor)
+        return fail("Attaccante non valido.");
+      const opt = attackOptions(S, attacker).find((o) => o.r === action.r && o.c === action.c);
+      if (!opt)
+        return fail("Bersaglio fuori portata.");
+      dice = doAttack(S, attacker, opt, fx);
+      if (S.phase === "over")
+        fx.sfx.push("win");
+      break;
+    }
+    case "shield": {
+      if (!myTurn)
+        return fail("Non è il tuo turno.");
+      if (actor !== "oscuri")
+        return fail("Solo le Guardie nere donano scudi.");
+      const g = piece(S, action.guardiaId);
+      const target = piece(S, action.targetId);
+      if (!g || !g.alive || g.faction !== "oscuri" || g.type !== "bishop")
+        return fail("Guardia nera non valida.");
+      if (!target || !target.alive || target.faction !== "oscuri" || target.id === g.id)
+        return fail("Alleato da proteggere non valido.");
+      if (S.guardiaUsed[String(g.id)])
+        return fail("Questa Guardia ha già assegnato lo scudo in questo turno.");
+      if (Math.max(Math.abs(target.r - g.r), Math.abs(target.c - g.c)) !== 1)
+        return fail("Lo scudo si dona solo a un alleato adiacente.");
+      if (g.shieldTarget !== null && g.shieldTarget !== target.id) {
+        const old = piece(S, g.shieldTarget);
+        if (old && old.shieldBy === g.id)
+          old.shieldBy = null;
+      }
+      if (target.shieldBy !== null && target.shieldBy !== g.id) {
+        const og = piece(S, target.shieldBy);
+        if (og && og.shieldTarget === target.id)
+          og.shieldTarget = null;
+      }
+      g.shieldTarget = target.id;
+      target.shieldBy = g.id;
+      S.guardiaUsed[String(g.id)] = true;
+      S.abilitiesUsedThisTurn = true;
+      pushLog(S, "\uD83D\uDEE1️ La <b>Guardia nera</b> (" + sqName(g.r, g.c) + ") dona lo scudo a <b>" + target.label + "</b>: immune a danni e abilità.", "o");
+      fx.sfx.push("shield");
+      break;
+    }
+    case "shieldRemove": {
+      if (!myTurn || actor !== "oscuri")
+        return fail("Non puoi rimuovere lo scudo ora.");
+      const g = piece(S, action.guardiaId);
+      if (!g || !g.alive || g.faction !== "oscuri" || g.type !== "bishop" || g.shieldTarget === null)
+        return fail("Nessuno scudo da rimuovere.");
+      const t = piece(S, g.shieldTarget);
+      if (t)
+        t.shieldBy = null;
+      g.shieldTarget = null;
+      S.guardiaUsed[String(g.id)] = true;
+      S.abilitiesUsedThisTurn = true;
+      pushLog(S, "\uD83D\uDEE1️ La Guardia nera ritira il suo scudo.", "o");
+      fx.sfx.push("click");
+      break;
+    }
+    case "kingPower": {
+      if (!myTurn)
+        return fail("Non è il tuo turno.");
+      if (S.kingPowerUsed[actor])
+        return fail("Il Potere del Re è già stato usato.");
+      const target = piece(S, action.targetId);
+      if (!target || !target.alive || target.faction !== actor)
+        return fail("Pedina non valida.");
+      if (actor === "bestie" && target.type === "king")
+        return fail("Il legame va creato con un alleato, non col Re stesso.");
+      S.kingPowerUsed[actor] = true;
+      S.abilitiesUsedThisTurn = true;
+      if (actor === "oscuri") {
+        target.bonusDmg += 3;
+        pushLog(S, "\uD83D\uDC51 <b>Luna urlante</b> benedice <b>" + target.label + "</b>: +3 danni permanenti!", "o");
+      } else {
+        S.linkAllyId = target.id;
+        pushLog(S, "\uD83D\uDC51\uD83D\uDD17 <b>" + target.label + "</b> è ora legato al Re agghiacciante: condivideranno i danni.", "b");
+      }
+      fx.sfx.push("kingpower:" + actor);
+      kingPaysCost(S, actor, fx);
+      if (S.phase === "over")
+        fx.sfx.push("win");
+      break;
+    }
+    case "endTurn": {
+      if (!myTurn)
+        return fail("Non è il tuo turno.");
+      endTurn(S, false, fx);
+      break;
+    }
+    case "timeout": {
+      if (S.phase !== "move" && S.phase !== "action")
+        return fail("Nessun turno in corso.");
+      if (!S.timerOn || !S.deadline || Date.now() < S.deadline)
+        return fail("La clessidra non è ancora scaduta.");
+      endTurn(S, true, fx);
+      break;
+    }
+    case "resign": {
+      if (S.phase === "over")
+        return fail("La partita è già finita.");
+      S.winner = other(actor);
+      S.phase = "over";
+      S.deadline = null;
+      pushLog(S, "\uD83C\uDFF3️ <b>" + logName(S, actor) + "</b> (" + FACTION[actor].label + ") si arrende. Vittoria a <b>" + logName(S, S.winner) + "</b>!", "sys");
+      fx.sfx.push("win");
+      break;
+    }
+    case "rematch": {
+      const fresh = freshState(S.names, S.timerOn);
+      fresh.seq = S.seq;
+      Object.assign(S, fresh);
+      fx.sfx.push("success");
+      break;
+    }
+    default:
+      return fail("Azione sconosciuta.");
+  }
+  S.seq += 1;
+  S.lastEvent = { seq: S.seq, sfx: fx.sfx, dice };
+  return { ok: true };
+}
+function diceText(spec) {
+  if (!spec)
+    return "—";
+  if (spec.fixed)
+    return spec.fixed + " danni fissi";
+  const d = spec.dice;
+  return d[0] + "d" + d[1];
+}
+export {
+  DEFS,
+  FACTION,
+  MIRROR_OPTIONS,
+  ROLE,
+  alivePieces,
+  allMostriAlive,
+  applyDamage,
+  applyGameAction,
+  at,
+  attackOptions,
+  attackSpec,
+  badges,
+  def,
+  diceText,
+  escHtml,
+  freshState,
+  inB,
+  isImmune,
+  lineTargets,
+  mkPiece,
+  movesFor,
+  other,
+  piece,
+  playerName,
+  pushLog,
+  setupPieces,
+  sqName
+};
