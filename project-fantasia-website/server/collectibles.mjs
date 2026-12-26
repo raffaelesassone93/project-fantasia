@@ -1,4 +1,4 @@
-// project-fantasia-website/server/collectibles.ts
+// server/collectibles.ts
 var SEASON_NAME = "Stagione I · Luna di Sangue";
 var PASS_MAX_LEVEL = 30;
 var XP_PER_LEVEL = 100;
@@ -54,7 +54,7 @@ var CATALOG = [
   it("skinTrono", "sogno", "Sogno pallido", "Bagliore onirico e capelli di luna sulle pedine del Trono.", "\uD83C\uDF19", "rara", { kind: "level", n: 5 }, { filter: "brightness(1.24) saturate(.72) hue-rotate(18deg) contrast(1.04)" }),
   it("skinTrono", "sanguesogno", "Sanguesogno", "Rosso cupo e oro antico, come il marchio del Grido antico.", "\uD83E\uDE78", "epica", { kind: "level", n: 10 }, { filter: "hue-rotate(-24deg) saturate(1.75) brightness(.98) contrast(1.14)" }),
   it("skinTrono", "abisso-fata", "Abisso della Fata", "Viola abissale e luce psichica della Fata degli abissi.", "\uD83C\uDF00", "leggendaria", { kind: "level", n: 16 }, { filter: "brightness(.86) saturate(1.45) hue-rotate(46deg) contrast(1.2)" }),
-  it("board", "torre", "Torre Gotica", "La cima della torre degli Oscuri, come sempre.", "\uD83C\uDFF0", "comune", { kind: "free" }),
+  it("board", "torre", "Luna di Sangue", "Castello gotico sotto la luna piena: marmo nero e oro lucido, rose rosse, torce e nebbia. L'ambiente cambia con la fazione di turno.", "\uD83C\uDF39", "comune", { kind: "free" }),
   it("board", "cattedrale", "Cattedrale Gotica", "Caselle di marmo e vetrata, rosone più luminoso.", "\uD83E\uDE9F", "rara", { kind: "level", n: 5 }),
   it("board", "foresta", "Foresta del Caos", "Verde putrido e radici: il varco ha invaso la foresta.", "\uD83C\uDF32", "epica", { kind: "level", n: 10 }),
   it("board", "sanguesogno", "Corte di Sanguesogno", "La corte delle fate Unseelie: bronzo antico, sangue e sogni.", "\uD83E\uDE78", "epica", { kind: "level", n: 13 }),
@@ -154,7 +154,7 @@ var CATALOG = [
   it("victory", "sogni", "Trionfo dei Sogni", "Sangue, sogni e polvere di fata.", "\uD83C\uDF19", "epica", { kind: "level", n: 17 }, { accent: "#ff8fab", accent2: "#500724" }),
   it("victory", "cristallo", "Trionfo del Cristallo", "La scheggia arcana esplode in luce ametista.", "\uD83D\uDC8E", "epica", { kind: "level", n: 26 }, { accent: "#c4b5fd", accent2: "#312e81" }),
   it("victory", "apocalisse", "Apocalisse di Fantàsia", "Eclissi, oro e vuoto: la vittoria definitiva.", "\uD83C\uDF11", "leggendaria", { kind: "level", n: 30 }, { accent: "#fde68a", accent2: "#090514" }),
-  it("music", "torre", "Ambient della Torre", "Drone, vento, fuoco e arpa della torre gotica.", "\uD83C\uDFF0", "comune", { kind: "free" }),
+  it("music", "torre", "Tema Luna di Sangue", "Il tema del menù: arpa, campane e cuore di tamburo sotto la luna piena. In battaglia suona il tema della fazione di turno, in Collezione resta calma.", "\uD83C\uDF39", "comune", { kind: "free" }),
   it("music", "luna", "Ambient Lunare", "Accordi più chiari e campane d'argento.", "☾", "rara", { kind: "level", n: 6 }, { accent: "#e8ecff", accent2: "#252b52" }),
   it("music", "brace", "Ambient di Brace", "Toni bassi, tamburi lontani e fuoco vivo.", "\uD83D\uDD25", "rara", { kind: "level", n: 12 }, { accent: "#fb923c", accent2: "#431407" }),
   it("music", "corte", "Ambient della Corte", "Valzer onirico e campane stonate di Sanguesogno.", "\uD83C\uDFAD", "epica", { kind: "level", n: 18 }, { accent: "#ff8fab", accent2: "#500724" }),

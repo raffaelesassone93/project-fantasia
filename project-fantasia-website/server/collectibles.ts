@@ -150,7 +150,7 @@ export const CATALOG: CosmeticItem[] = [
     { filter: "brightness(.86) saturate(1.45) hue-rotate(46deg) contrast(1.2)" }),
 
   /* ---- Campo ---- */
-  it("board", "torre", "Torre Gotica", "La cima della torre degli Oscuri, come sempre.", "🏰", "comune", { kind: "free" }),
+  it("board", "torre", "Luna di Sangue", "Castello gotico sotto la luna piena: marmo nero e oro lucido, rose rosse, torce e nebbia. L'ambiente cambia con la fazione di turno.", "🌹", "comune", { kind: "free" }),
   it("board", "cattedrale", "Cattedrale Gotica", "Caselle di marmo e vetrata, rosone più luminoso.", "🪟", "rara", { kind: "level", n: 5 }),
   it("board", "foresta", "Foresta del Caos", "Verde putrido e radici: il varco ha invaso la foresta.", "🌲", "epica", { kind: "level", n: 10 }),
   it("board", "sanguesogno", "Corte di Sanguesogno", "La corte delle fate Unseelie: bronzo antico, sangue e sogni.", "🩸", "epica", { kind: "level", n: 13 }),
@@ -344,7 +344,7 @@ export const CATALOG: CosmeticItem[] = [
     { accent: "#fde68a", accent2: "#090514" }),
 
   /* ---- Musiche ambient ---- */
-  it("music", "torre", "Ambient della Torre", "Drone, vento, fuoco e arpa della torre gotica.", "🏰", "comune", { kind: "free" }),
+  it("music", "torre", "Tema Luna di Sangue", "Il tema del menù: arpa, campane e cuore di tamburo sotto la luna piena. In battaglia suona il tema della fazione di turno, in Collezione resta calma.", "🌹", "comune", { kind: "free" }),
   it("music", "luna", "Ambient Lunare", "Accordi più chiari e campane d'argento.", "☾", "rara", { kind: "level", n: 6 },
     { accent: "#e8ecff", accent2: "#252b52" }),
   it("music", "brace", "Ambient di Brace", "Toni bassi, tamburi lontani e fuoco vivo.", "🔥", "rara", { kind: "level", n: 12 },

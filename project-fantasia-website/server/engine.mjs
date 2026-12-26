@@ -1,4 +1,4 @@
-// project-fantasia-website/server/engine.ts
+// engine.ts
 var ALL_FACTIONS = ["oscuri", "bestie", "trono"];
 var ROLE = {
   pawn: "Pedone",
@@ -141,8 +141,8 @@ var DEFS = {
       hp: 6,
       atk: "Voci spezzate",
       dice: [3, 3],
-      range: "In mischia: entrambe le caselle diagonali davanti a sé, insieme",
-      ability: "<b>Passiva:</b> un solo tiro colpisce <b>entrambi</b> i nemici sulle due caselle diagonali frontali, con gli stessi danni."
+      range: "In mischia: una o entrambe le caselle diagonali davanti a sé",
+      ability: "<b>Passiva:</b> un solo tiro colpisce il nemico su <b>una</b> casella diagonale frontale oppure, se entrambe sono occupate da nemici, <b>entrambi insieme</b> con gli stessi danni. Non servono due bersagli per attaccare."
     },
     queen: {
       name: "Fata degli abissi",
@@ -158,7 +158,7 @@ var DEFS = {
       atk: "Arma di Sanguesogno",
       dice: [2, 6],
       range: "In mischia: un avversario intorno a sé",
-      ability: "<b>Potere del Re — Grido antico</b> (una sola volta): il Re sacrifica <b>2 PF</b> e <b>marchia</b> un alleato che non sia un'Anima inafferrabile né il Re. Quando un'altra creatura alleata sta per morire per un danno mortale, puoi <b>sacrificare la creatura marchiata</b>: lei cade e la creatura colpita resta in vita a <b>1 PF</b>. La scelta è tua, al momento del colpo."
+      ability: "<b>Potere del Re — Grido antico</b> (una sola volta): il Re sacrifica <b>2 PF</b> e <b>marchia</b> un alleato che non sia un'Anima inafferrabile né il Re. Quando la <b>creatura marchiata</b> sta per morire per un danno mortale, puoi <b>sacrificare un'altra pedina alleata</b> diversa da lei e che non sia un'Anima inafferrabile: la pedina scelta cade e la marchiata resta in vita a <b>1 PF</b>. La scelta è tua, al momento del colpo."
     }
   }
 };
@@ -615,7 +615,7 @@ function attackOptions(S, p) {
           });
       });
     }
-    if (["pawn-diag", "orth-adj", "diag-adj", "around", "grab-orth"].includes(spec.kind)) {
+    if (["pawn-diag", "orth-adj", "diag-adj", "diag-front-both", "around", "grab-orth"].includes(spec.kind)) {
       enemyAt(p.r, p.c).forEach(addPiece);
     }
   }
@@ -694,37 +694,53 @@ var TYPE_RANK = {
   queen: 5,
   king: 10
 };
-function shouldSacrifice(S, pending) {
-  const victim = piece(S, pending.victimId);
-  const marked = piece(S, pending.markedId);
-  if (!victim || !marked || !victim.alive || !marked.alive)
-    return false;
-  if (victim.type === "king")
-    return true;
-  const v = TYPE_RANK[victim.type] * 10 + victim.maxHp;
-  const m = TYPE_RANK[marked.type] * 10 + marked.hp;
-  return v > m;
+function sacrificeCandidates(S, pending) {
+  if (pending.victimId !== pending.markedId) {
+    const marked = piece(S, pending.markedId);
+    return marked && marked.alive ? [marked] : [];
+  }
+  return alivePieces(S, pending.faction).filter((p) => p.id !== pending.victimId && p.type !== "pawn").sort((a, b) => (a.type === "king" ? 1 : 0) - (b.type === "king" ? 1 : 0) || TYPE_RANK[a.type] - TYPE_RANK[b.type] || a.hp - b.hp || a.id - b.id);
 }
-function resolveSacrifice(S, accept, fx) {
+function chooseSacrifice(S, pending) {
+  const victim = piece(S, pending.victimId);
+  if (!victim || !victim.alive)
+    return null;
+  const candidates = sacrificeCandidates(S, pending).filter((p) => p.type !== "king");
+  if (!candidates.length)
+    return null;
+  const valueOf = (p, hp) => TYPE_RANK[p.type] * 10 + hp + p.bonusDmg * 4;
+  const cheapest = [...candidates].sort((a, b) => valueOf(a, a.hp) - valueOf(b, b.hp) || a.id - b.id)[0];
+  return valueOf(victim, victim.maxHp) > valueOf(cheapest, cheapest.hp) ? cheapest.id : null;
+}
+function shouldSacrifice(S, pending) {
+  return chooseSacrifice(S, pending) !== null;
+}
+function resolveSacrifice(S, accept, fx, sacrificeId) {
   const pending = S.pendingSacrifices[0];
   if (!pending)
     return false;
-  S.pendingSacrifices.shift();
   const victim = piece(S, pending.victimId);
-  const marked = piece(S, pending.markedId);
-  if (!victim || !victim.alive)
+  if (!victim || !victim.alive) {
+    S.pendingSacrifices.shift();
     return true;
-  if (accept && marked && marked.alive && marked.id !== victim.id) {
-    victim.hp = 1;
-    S.markedId = null;
-    pushLog(S, `\uD83E\uDE78 <b>${marked.label}</b> viene sacrificato dal Grido antico: <b>${victim.label}</b> resta in vita a <b>1 PF</b>.`, "t");
-    fx.sfx.push("kingpower:trono", "death");
-    killPiece(S, marked, fx);
-  } else {
-    pushLog(S, `\uD83E\uDE78 Il marchio non viene speso: <b>${victim.label}</b> cade sotto il colpo mortale.`, "t");
+  }
+  if (!accept) {
+    S.pendingSacrifices.shift();
+    pushLog(S, pending.victimId === pending.markedId ? `\uD83E\uDE78 Nessun sacrificio per il Grido antico: <b>${victim.label}</b>, la creatura marchiata, cade sotto il colpo mortale.` : `\uD83E\uDE78 Il marchio non viene speso: <b>${victim.label}</b> cade sotto il colpo mortale.`, "t");
     victim.hp = 0;
     killPiece(S, victim, fx);
+    return true;
   }
+  const chosenId = sacrificeId ?? (pending.victimId !== pending.markedId ? pending.markedId : undefined);
+  const sacrifice = sacrificeCandidates(S, pending).find((p) => p.id === chosenId);
+  if (!sacrifice)
+    return false;
+  S.pendingSacrifices.shift();
+  victim.hp = 1;
+  S.markedId = null;
+  pushLog(S, pending.victimId === pending.markedId ? `\uD83E\uDE78 <b>${sacrifice.label}</b> viene sacrificato dal Grido antico: <b>${victim.label}</b>, la creatura marchiata, resta in vita a <b>1 PF</b>.` : `\uD83E\uDE78 <b>${sacrifice.label}</b> viene sacrificato dal Grido antico: <b>${victim.label}</b> resta in vita a <b>1 PF</b>.`, "t");
+  fx.sfx.push("sacrifice");
+  killPiece(S, sacrifice, fx);
   return true;
 }
 function applyDamage(S, target, amount, sourceLabel, fx) {
@@ -764,24 +780,25 @@ function applyDamage(S, target, amount, sourceLabel, fx) {
     }
     return { dealt: amount, immune: false };
   }
-  if (target.faction === "trono" && amount >= target.hp && S.markedId !== null && S.markedId !== target.id && !S.pendingSacrifices.some((x) => x.victimId === target.id)) {
-    const marked = piece(S, S.markedId);
-    if (marked && marked.alive) {
+  const markedLethal = target.faction === "trono" && amount >= target.hp && S.markedId === target.id && !S.pendingSacrifices.some((x) => x.victimId === target.id);
+  if (markedLethal) {
+    const pending = {
+      victimId: target.id,
+      markedId: target.id,
+      faction: target.faction,
+      sourceLabel
+    };
+    if (sacrificeCandidates(S, pending).length) {
       fx.sfx.push("hit");
-      pushLog(S, "\uD83D\uDCA5 <b>" + target.label + "</b> subisce <b>" + amount + "</b> danni da " + sourceLabel + ": colpo <b>mortale</b>!");
-      const pending = {
-        victimId: target.id,
-        markedId: marked.id,
-        faction: target.faction,
-        sourceLabel
-      };
+      pushLog(S, "\uD83D\uDCA5 <b>" + target.label + "</b> subisce <b>" + amount + "</b> danni da " + sourceLabel + ": colpo <b>mortale</b> sulla creatura marchiata!");
       target.hp = 1;
       S.pendingSacrifices.push(pending);
       if (S.autoSacrifice) {
-        resolveSacrifice(S, shouldSacrifice(S, pending), fx);
+        const chosen = chooseSacrifice(S, pending);
+        resolveSacrifice(S, chosen !== null, fx, chosen ?? undefined);
       } else {
-        pushLog(S, `\uD83E\uDE78 <b>Grido antico:</b> sacrificare <b>${marked.label}</b> per salvare <b>${target.label}</b> a 1 PF? La scelta è di ${logName(S, target.faction)}.`, "t");
-        fx.sfx.push("kingpower:trono");
+        pushLog(S, `\uD83E\uDE78 <b>Grido antico:</b> <b>${target.label}</b> sta per morire. ${logName(S, target.faction)} può sacrificare una pedina alleata diversa da lei, che non sia un'Anima inafferrabile, per salvarla a <b>1 PF</b>.`, "t");
+        fx.sfx.push("grido");
       }
       return { dealt: amount, immune: false };
     }
@@ -789,8 +806,12 @@ function applyDamage(S, target, amount, sourceLabel, fx) {
   target.hp -= amount;
   fx.sfx.push("hit");
   pushLog(S, "\uD83D\uDCA5 <b>" + target.label + "</b> subisce <b>" + amount + "</b> danni da " + sourceLabel + " → " + Math.max(0, target.hp) + " PF.");
-  if (target.hp <= 0)
+  if (target.hp <= 0) {
     killPiece(S, target, fx);
+    if (markedLethal) {
+      pushLog(S, `\uD83E\uDE78 <b>Grido antico:</b> nessuna pedina alleata sacrificabile (diversa da <b>${target.label}</b> e non un'Anima inafferrabile): la creatura marchiata non può essere salvata.`, "t");
+    }
+  }
   return { dealt: amount, immune: false };
 }
 function kingPaysCost(S, f, fx) {
@@ -895,7 +916,7 @@ function doMove(S, p, m, fx) {
   }
   refreshShields(S);
   S.phase = "action";
-  fx.sfx.push(m.castle ? "castle" : "move");
+  fx.sfx.push((m.castle ? "castle:" : "move:") + p.faction);
 }
 function doAttack(S, attacker, opt, fx) {
   const spec = attackSpec(S, attacker, opt.attackId);
@@ -903,7 +924,7 @@ function doAttack(S, attacker, opt, fx) {
     return null;
   const bonus = S.pawnBonus[attacker.faction] + attacker.bonusDmg;
   pushLog(S, FACTION[attacker.faction].icon + " <b>" + attacker.label + "</b> usa <b>" + spec.atkName + "</b>!", factionClass(attacker.faction));
-  fx.sfx.push(spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire" : spec.kind === "knight-ranged" || spec.kind === "trama" || spec.kind === "diag-front-both" ? "magic" : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab" : "slash");
+  fx.sfx.push("attack:" + attacker.faction + ":" + (spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire" : spec.kind === "knight-ranged" || spec.kind === "trama" || spec.kind === "diag-front-both" ? "magic" : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab" : "slash"));
   let faces, sum, sides;
   if (spec.fixed) {
     faces = [spec.fixed];
@@ -1074,7 +1095,7 @@ function applyGameAction(S, actor, action) {
   const fail = (error) => ({ ok: false, error });
   const myTurn = S.turn === actor && (S.phase === "move" || S.phase === "action");
   if (S.pendingSacrifices.length && action.type !== "sacrificeChoice" && action.type !== "resign" && action.type !== "rematch") {
-    return fail("Prima la scelta del Grido antico: sacrificare la creatura marchiata per salvare chi sta per morire?");
+    return fail("Prima la scelta del Grido antico: la creatura marchiata sta per morire, scegli quale pedina alleata sacrificare per salvarla oppure lasciala cadere.");
   }
   switch (action.type) {
     case "rollFirst": {
@@ -1229,7 +1250,7 @@ function applyGameAction(S, actor, action) {
         return fail("Scegli una casella a L da Ronan da incendiare.");
       const beforeMove = S.phase === "move";
       pushLog(S, `\uD83E\uDE78\uD83D\uDD25 <b>Ronan delle fiamme</b> usa <b>Incendio</b> ${beforeMove ? "prima di muoversi, quindi in questo turno non si muove più" : "dopo il movimento"}: le fiamme corrono su tutta la L verso ${sqName(opt.r, opt.c)} e colpiscono <b>tutte le pedine</b> sulle sue 3 caselle!`, "t");
-      fx.sfx.push("fire", "dice-land");
+      fx.sfx.push("incendio", "dice-land");
       const targets = opt.targetIds.map((id) => piece(S, id)).filter((q) => !!q && q.alive);
       if (!targets.length)
         pushLog(S, "\uD83D\uDD25 Le fiamme lambiscono caselle vuote: nessuno viene colpito.", "t");
@@ -1269,7 +1290,17 @@ function applyGameAction(S, actor, action) {
       if (actor !== pending.faction) {
         return fail("La scelta del Grido antico spetta al giocatore del Trono di Sangue e Sogni.");
       }
-      resolveSacrifice(S, action.accept, fx);
+      if (action.accept && pending.victimId === pending.markedId) {
+        if (action.sacrificeId === undefined) {
+          return fail("Scegli quale pedina alleata sacrificare per salvare la creatura marchiata: deve essere diversa da lei e non un'Anima inafferrabile.");
+        }
+        if (!sacrificeCandidates(S, pending).some((p) => p.id === action.sacrificeId)) {
+          return fail("Quella pedina non può essere sacrificata: serve un alleato vivo, diverso dalla creatura marchiata e che non sia un'Anima inafferrabile.");
+        }
+      }
+      if (!resolveSacrifice(S, action.accept, fx, action.sacrificeId)) {
+        return fail("Scelta del Grido antico non valida.");
+      }
       if (S.phase === "over") {
         fx.sfx.push("win");
         break;
@@ -1330,7 +1361,7 @@ function applyGameAction(S, actor, action) {
       S.guardiaUsed[String(g.id)] = true;
       S.abilitiesUsedThisTurn = true;
       pushLog(S, "\uD83D\uDEE1️ La Guardia nera ritira il suo scudo.", "o");
-      fx.sfx.push("click");
+      fx.sfx.push("shield-remove");
       break;
     }
     case "kingPower": {
@@ -1357,7 +1388,7 @@ function applyGameAction(S, actor, action) {
         pushLog(S, "\uD83D\uDC51\uD83D\uDD17 <b>" + target.label + "</b> è ora legato al Re agghiacciante: condivideranno i danni.", "b");
       } else {
         S.markedId = target.id;
-        pushLog(S, `\uD83D\uDC51\uD83E\uDE78 Un <b>grido antico</b> risuona: <b>${target.label}</b> è marchiato. Quando un'altra creatura del Trono starà per morire, potrà essere sacrificato per salvarla a 1 PF.`, "t");
+        pushLog(S, `\uD83D\uDC51\uD83E\uDE78 Un <b>grido antico</b> risuona: <b>${target.label}</b> è marchiato. Quando starà per morire, potrai sacrificare un'altra pedina alleata diversa da lei, che non sia un'Anima inafferrabile, per salvarla a 1 PF.`, "t");
       }
       fx.sfx.push("kingpower:" + actor);
       kingPaysCost(S, actor, fx);
@@ -1426,6 +1457,7 @@ export {
   attackSpec,
   attackSpecs,
   badges,
+  chooseSacrifice,
   def,
   diceText,
   directionOf,
@@ -1447,6 +1479,7 @@ export {
   playerName,
   pushLog,
   resolveSacrifice,
+  sacrificeCandidates,
   setupPieces,
   shouldSacrifice,
   sqName

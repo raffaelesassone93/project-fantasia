@@ -10,6 +10,24 @@ Versione del gioco inclusa: quella attuale dello spazio
 `project-fantasia-online` (voce Jaina con paura e aggressività, pulsante
 schermo intero, Bestia rituale corretta, manifesto PWA).
 
+Aggiornamento 26 dicembre 2026, ore 15:52 CET — atmosfera fantasy
+"Luna di Sangue": menù con castello gotico sotto la luna piena, petali
+di rosa che cadono e nebbia bassa, scacchiera lucida di marmo nero e
+oro, ambiente diverso per fazione che segue la fazione di turno (Oscuri
+gotico blu notte con polvere di luna, Bestie del Caos foresta e fuoco
+con braci, Trono castello e luna di sangue con petali), musiche per
+scena e per fazione generate via WebAudio, suoni distinti per ogni
+azione (movimento per fazione, attacco, dadi, scudo, Grido antico e
+sacrificio, Incendio, cambio turno, vittoria e sconfitta, sincronizzati
+online). Include anche: crash nel menù corretto, codice profilo a 40
+caratteri, Collezionista di voci che attacca anche con un solo
+bersaglio, Grido antico corretto (sacrificio di una pedina alleata
+diversa dalla marchiata e mai un'Anima inafferrabile, marchiata a 1 PF),
+Anima inafferrabile che attacca come gli altri pedoni (Lamento
+dell'anima 3d2 in diagonale in avanti). Motore e collezionabili
+ricompilati dalle sorgenti dello spazio; `server.mjs` accetta e inoltra
+`sacrificeId` per la scelta `sacrificeChoice` online.
+
 Aggiornamento 25 dicembre 2026, ore 22:53 CET — build più recente dello
 spazio: partita centrata a tutta finestra senza scroll di pagina (scacchiera
 e pannello laterale interi, su PC e mobile), menù principale alleggerito
@@ -267,3 +285,24 @@ nella prossima modifica al gioco si può aggiornare il testo.
 - **Codice profilo segreto a 40 caratteri**: il campo del codice in Collezione ora accetta fino a 40 caratteri invece di 20, quindi un codice Creatore lungo non viene più tagliato all'inserimento.
 - **Recupero Profilo del Creatore**: il proprietario può recuperare il profilo Creatore inserendo il codice Creatore nel campo "Codice profilo segreto" in Collezione; il profilo viene marcato Creatore in modo permanente.
 - `server/engine.mjs`, `server/collectibles.mjs`, `server.mjs` e `render.yaml` invariati (il limite di 20 caratteri era solo lato client, ora corretto nella nuova build; il server accetta già codici di qualsiasi lunghezza da 8 caratteri in su, senza limite superiore).
+
+## Aggiornamento 26 dicembre 2026, 11:06 CET — Collezionista di voci e Grido antico corretti
+- **Collezionista di voci (Voci spezzate)**: ora attacca anche con un solo bersaglio — basta un nemico su una delle due caselle diagonali davanti a sé; se ci sono nemici su entrambe, lo stesso tiro li colpisce insieme. Prima servivano per forza due bersagli.
+- **Grido antico (Signore di Sanguesogno)**: quando la creatura marchiata sta per morire, il giocatore sceglie quale pedina alleata sacrificare per salvarla a 1 PF — diversa dalla marchiata e mai un'Anima inafferrabile (il Signore di Sanguesogno resta sacrificabile, ma farlo perdere subito). Prima il potere non funzionava perché sacrificava la marchiata stessa.
+- Motore di gioco ricompilato dalle regole aggiornate (`server/engine.mjs`, 58,59 KB); `server.mjs` corretto per far arrivare al motore l'id della pedina scelta per il sacrificio (prima veniva scartato e la scelta restava aperta); `server/collectibles.mjs` e `render.yaml` invariati.
+
+## Aggiornamento 26 dicembre 2026, 11:09 CET — Anima inafferrabile attacca come gli altri pedoni
+- **Anima inafferrabile (Lamento dell'anima, 3d2)**: ora attacca in diagonale in avanti come tutti gli altri pedoni, dopo il movimento o da ferma. Il blocco era la scelta "Trama ipnotica" della Fata degli abissi, che restava attiva e nascondeva i bersagli di ogni altra pedina: ora quella scelta vale solo per la Fata e si azzera a ogni cambio turno.
+- Include anche le due correzioni precedenti: **Collezionista di voci** che attacca anche con un solo bersaglio, e **Grido antico** corretto (il giocatore sceglie quale pedina alleata sacrificare — diversa dalla marchiata e mai un'Anima inafferrabile — salvando la marchiata a 1 PF).
+- `server.mjs` accetta e inoltra `sacrificeId` (validato come intero 0-63) per la scelta `sacrificeChoice` online; `server/engine.mjs` e `server/collectibles.mjs` invariati rispetto alla versione 11:06 CET, `render.yaml` invariato.
+
+## Aggiornamento 26 dicembre 2026, 16:17 CET — Vista 3D completa e 54 forme collezionabili delle creature 3D
+- **Vista 3D completa (tutte e tre le fazioni)**: scacchiera di marmo nero e oro sospesa tra montagne, castelli, nebbia, torce, luna di sangue e un drago che sorvola il campo; telecamera che ruota trascinando, zoom a pizzico o pulsanti, viste dall'alto e laterale. Tutte le 16 creature per fazione stanno in piedi come pedine vive modellate sui loro artwork, respirano da ferme, camminano quando si muovono, attaccano col loro potere, cadono quando muoiono; dadi 3D che rotolano sulla scacchiera. La vista Classica 2D resta sempre disponibile come alternativa.
+- **54 forme collezionabili 3D, fatte apposta per ogni creatura**: 3 forme per ognuna delle 18 creature (3 fazioni × 6 pezzi), sbloccabili giocando in vista 3D con quella creatura a 6, 18 e 45 usi (mosse, attacchi e abilità). Solo estetica: cambiano finiture, aura e aureola sul campo 3D, mai regole, danni o dadi. Si equipaggiano dalla nuova scheda "Creature 3D" in Collezione e si vedono anche online, perché il server sincronizza le forme equipaggiate nella stanza. Il Profilo del Creatore le ha già tutte.
+- Include tutto il resto: atmosfera "Luna di Sangue", musiche e suoni per scena e fazione, crash nel menù corretto, codice profilo a 40 caratteri, Collezionista di voci con un solo bersaglio, Grido antico corretto, Anima inafferrabile che attacca come gli altri pedoni.
+- `server/collectibles.ts` aggiornato e `server/collectibles.mjs` ricompilato (nuove forme 3D); `server.mjs` aggiornato con la nuova azione `equipCreatureForm`, gli usi 3D in `recordMatch` (nuove forme sbloccate in `newCreatureForms`) e le forme equipaggiate nella vista stanza (`creatureForms` per fazione); `server/engine.mjs` e `render.yaml` invariati.
+
+## Aggiornamento 26 dicembre 2026, 16:19 CET — Ritorno alla versione 2D "Luna di Sangue" (v35), vista 3D rimossa
+- **Vista 3D rimossa su richiesta di Raffo**: il gioco torna alla versione 2D con atmosfera "Luna di Sangue" (menù con castello gotico, luna piena, petali di rosa e nebbia; scacchiera di marmo nero e oro; ambiente diverso per fazione). Niente più creature 3D, niente più scheda "Creature 3D" in Collezione e niente più 54 forme collezionabili 3D.
+- Resta tutto il resto: musiche e suoni per scena e fazione, crash nel menù corretto, codice profilo a 40 caratteri, Collezionista di voci che attacca anche con un solo bersaglio, Grido antico corretto (sacrificio di una pedina alleata diversa dalla marchiata e mai un'Anima inafferrabile, marchiata a 1 PF), Anima inafferrabile che attacca come gli altri pedoni.
+- `public/` sostituita con la build v35 (bundle `index-pype0xyf.js`, senza THREE); `server/collectibles.ts` e `server/collectibles.mjs` ricompilati dalla v35 (senza forme 3D); `server.mjs` ripulito dalla logica delle forme 3D (azione `equipCreatureForm` rimossa, `creatureUsage`/`newCreatureForms` rimossi da `recordMatch`, `creatureForms` rimosso dalla vista stanza) ma con `sacrificeId` intatto (validato come intero 0-63); `server/engine.mjs` e `render.yaml` invariati.

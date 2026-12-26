@@ -425,7 +425,14 @@ function validateGameAction(action) {
       return { type: "incendio", pieceId: action.pieceId, r: action.r, c: action.c };
     case "sacrificeChoice":
       if (typeof action.accept !== "boolean") fail("Scelta di sacrificio non valida.");
-      return { type: "sacrificeChoice", accept: action.accept };
+      // Grido antico (nuova regola): chi accetta sceglie quale pedina alleata
+      // sacrificare — diversa dalla creatura marchiata e mai un'Anima
+      // inafferrabile. L'id deve arrivare al motore, altrimenti la scelta
+      // resta aperta per sempre.
+      if (action.sacrificeId !== undefined && !intId(action.sacrificeId)) {
+        fail("Scelta di sacrificio non valida.");
+      }
+      return { type: "sacrificeChoice", accept: action.accept, sacrificeId: action.sacrificeId };
     case "shield":
       if (!intId(action.guardiaId) || !intId(action.targetId)) fail("Scudo non valido.");
       return { type: "shield", guardiaId: action.guardiaId, targetId: action.targetId };
