@@ -261,3 +261,9 @@ nella prossima modifica al gioco si può aggiornare il testo.
   `heroicGames`/`heroicWins` al posto di `hardWins`, con migrazione dei
   profili vecchi; stessi XP/carte del Pass in Normale e con amici).
   `server/engine.mjs`, `server/engine.ts` e `render.yaml` invariati.
+
+## Aggiornamento 26 dicembre 2026, 02:06 CET — Crash nel menù corretto e codice profilo a 40 caratteri
+- **Crash nel menù corretto**: precaricamento degli artwork alleggerito, sfondo del menù ridotto e animazioni del menù ferme su telefono, così il gioco non si blocca più all'apertura.
+- **Codice profilo segreto a 40 caratteri**: il campo del codice in Collezione ora accetta fino a 40 caratteri invece di 20, quindi un codice Creatore lungo non viene più tagliato all'inserimento.
+- **Recupero Profilo del Creatore**: il proprietario può recuperare il profilo Creatore inserendo il codice Creatore nel campo "Codice profilo segreto" in Collezione; il profilo viene marcato Creatore in modo permanente.
+- `server/engine.mjs`, `server/collectibles.mjs`, `server.mjs` e `render.yaml` invariati (il limite di 20 caratteri era solo lato client, ora corretto nella nuova build; il server accetta già codici di qualsiasi lunghezza da 8 caratteri in su, senza limite superiore).
