@@ -169,3 +169,95 @@ nella prossima modifica al gioco si può aggiornare il testo.
 
 - Badge dei punti vita più piccoli: riquadri 24x18 su PC e 22x17 su mobile, SVG con fondo scuro, bordo oro e numero chiaro leggibile (rosso se la pedina è ferita), indipendenti dal tema del telefono.
 - Regole, online, IA e voci invariati.
+
+## Nota di versione — 26 dicembre 2026, 01:06 CET
+
+- Nuova terza fazione giocabile: **Trono di Sangue e Sogni** (fate malvagie Unseelie) — Anima inafferrabile, Collezionista di voci, Ronan delle fiamme (Incendio con ustione), Maestro degli inganni (Inganno finale), Fata degli abissi (Raggio psichico e Trama ipnotica), Signore di Sanguesogno (Grido antico con sacrificio della creatura marchiata). PF standard: pedone 5, altri 6, Re 10. Artwork in stile dark fantasy gotico (armatura scura e oro/bronzo).
+- Collezione e Pass Battaglia **"Luna di Sangue"** (build precedente): 20 livelli con XP a partita finita, Reliquie del Cristallo (Sangue, Spettrale, Vuoto, Eterno), skin per fazione, 4 temi del campo, 4 dadi, 4 effetti, carte collezionabili con foil, titoli, cornici ed emote in partita. Tutto solo estetico e gratis.
+- Server del sito aggiornato per la terza fazione: `createRoom` accetta `opponentFaction` (chi crea sceglie anche la fazione avversaria), stanze Trono vs qualsiasi fazione, nuove azioni `incendio` e `sacrificeChoice`, `attackId` per Trama ipnotica, e azione `sendEmote`. Motore ricompilato (`server/engine.mjs`, 55,46 KB).
+- Nota: i profili della Collezione (codice segreto, XP, carte) restano salvati nel browser del giocatore sul sito standalone, perché il sito non ha un database; il gioco online e le stanze funzionano comunque.
+
+## Nota di versione — 26 dicembre 2026, 01:25 CET
+
+- Regola di Ronan delle fiamme corretta: se Ronan si muove, poi può attaccare con Incendio dalla nuova casella; se invece attacca prima di muoversi, in quel turno non può più muoversi (né lui né un'altra pedina). Incendio colpisce tutte le pedine sulle 3 caselle della L scelta (2 passi nella direzione lunga, poi 1 di lato, arrivo compreso), alleate comprese: 2 danni ciascuna e 1 danno da ustione all'inizio del turno successivo, una sola volta.
+- Artwork veri di Anima inafferrabile e Collezionista di voci (prima erano emblemi SVG segnaposto): ora tutti e 6 i pezzi del Trono hanno artwork generati in stile dark fantasy gotico.
+- Collezionabili anche per il Trono di Sangue e Sogni: skin Trono, carte delle 6 pedine e titoli/frasi nel Pass Battaglia "Luna di Sangue".
+- Motore di gioco ricompilato dalle regole aggiornate (`server/engine.mjs`); `server.mjs` e `render.yaml` invariati.
+
+## Nota di versione — 26 dicembre 2026, 01:31 CET
+
+- **Profili collezionabili ora funzionano anche sul sito.** Prima sul sito
+  standalone la Collezione e il Pass Battaglia non potevano funzionare:
+  il client chiamava le azioni profilo (`getProfile`, `equipCosmetic`,
+  `recordMatch`) che il server del sito non aveva, quindi il profilo non
+  si caricava mai. Ora il server le implementa con la stessa logica dello
+  spazio Muse: profili per nome + codice segreto, XP del Pass Battaglia,
+  carte (anche foil), equipaggiamento validato dal server e cosmetici
+  sincronizzati nelle stanze online. I profili vivono sul server (memoria
+  + file `server/profiles.json`, che non va mai caricato su GitHub: è già
+  in `.gitignore`); sopravvivono ai risvegli dallo sleep, ma un nuovo
+  deploy li azzera — in quel caso basta ricreare il profilo e, per il
+  Creatore, ripetere la rivendicazione qui sotto.
+- **Profilo del Creatore: tutto già sbloccato, anche sul sito.**
+  Nel sito standalone non esiste l'identità proprietario di Muse, quindi
+  il riconoscimento equivalente è il **codice Creatore**: una variabile
+  d'ambiente `CREATOR_CODE` da impostare su Render (dashboard del
+  servizio → Environment → Add Environment Variable, nome `CREATOR_CODE`,
+  valore un codice lungo e casuale a scelta di Raffo, minimo 8 caratteri;
+  poi Save e redeploy). **Mai scriverlo nel codice o nel repo**, che è
+  pubblico: chiunque lo leggesse potrebbe sbloccare tutto.
+  Per rivendicare il profilo del Creatore: aprire il gioco, andare in
+  Collezione, scrivere il proprio nome giocatore e inserire il codice
+  Creatore nel campo "Codice profilo segreto", poi "Carica la collezione".
+  Il profilo viene marcato Creatore in modo permanente: Pass Battaglia al
+  massimo, tutte le carte normali e foil, ogni oggetto del catalogo
+  sbloccato — compresi quelli di fazioni e stagioni future appena entrano
+  nel catalogo. Da quel momento bastano nome + codice profilo segreto
+  (quello rilasciato alla creazione) per ritrovarlo su telefono e PC.
+  Senza il codice Creatore nessuno può attivarlo: gli altri giocatori
+  sbloccano tutto solo giocando e livellando il Pass Battaglia.
+- `server.mjs` aggiornato con le azioni profilo e i cosmetici in stanza;
+  nuovo modulo `server/collectibles.mjs` (compilato da
+  `server/collectibles.ts`, stessa logica dello spazio). Motore di gioco
+  invariato (`server/engine.ts` identico, `server/engine.mjs` invariato).
+
+## Nota di versione — 26 dicembre 2026, 01:44 CET
+
+- **Collezionabili molto più vasti.** Pass Battaglia da 20 a 30 livelli
+  ("Luna di Sangue", con ricompense fino al livello 30: Regno e Cristallo
+  Primordiale, titolo "Dio di Fantàsia"), catalogo da 52 a **118 oggetti
+  in 16 categorie**: nuove categorie Ritratti profilo, Stendardi
+  personali, Aure delle pedine, Retri delle carte, Effetti di vittoria e
+  Musiche ambient, oltre a skin, campi, dadi, effetti, Reliquie, titoli,
+  cornici e frasi per Oscuri, Bestie e Trono.
+- **Carte: da 18 a 30** (6 per fazione in due edizioni: "Luna di Sangue"
+  e "Cristallo Primordiale"), con edizioni foil vinte a fine partita.
+- **20 Imprese permanenti** del profilo (traguardi con ricompense:
+  vittorie, partite online, uccisioni, livello del Pass, carte
+  collezionate...), visibili nella sezione Collezione.
+- Tutto resta solo estetico e gratis, si sblocca giocando; il Profilo
+  del Creatore (codice `CREATOR_CODE` su Render) ha già tutto, compresi
+  gli oggetti futuri. Regole, online, IA e voci invariati.
+- `server/collectibles.ts` aggiornato e `server/collectibles.mjs`
+  ricompilato dalla sorgente dello spazio; `server.mjs`, `server/engine.mjs`,
+  `server/engine.ts` e `render.yaml` invariati (il server importa dal
+  modulo collezionabili solo nomi ancora presenti nella nuova versione).
+
+## Aggiornamento 26 dicembre 2026, 01:48 CET — Difficoltà Eroica e Sentiero Eroico
+- **Difficile rinominata Eroica** (Normale invariata): in "Sfida il computer"
+  le difficoltà sono ora **Normale** ed **Eroica**.
+- **Pass Battaglia uguale per tutti**: Normale, partite online con amici e
+  stesso schermo danno gli stessi XP e le stesse carte standard.
+  L'Eroica non accelera il Pass.
+- **Sentiero Eroico** (solo vittorie contro il computer in Eroica):
+  10 tappe (1, 2, 3, 5, 7, 10, 15, 20, 25, 30 vittorie), **28 collezionabili
+  esclusivi** (skin Eroiche delle tre fazioni, Arena Eroica, Dadi dell'Eroe,
+  Aura Eroica, Reliquia Cristallo Eroico Infernale, titoli, ritratti,
+  cornici, stendardi, emote) e **6 Carte Eroiche** (una pescata a ogni
+  vittoria in Eroica, foil al 34%). Il vecchio nome "difficile" è ancora
+  accettato e letto come Eroica.
+- `server/collectibles.ts` aggiornato e `server/collectibles.mjs`
+  ricompilato; `server.mjs` allineato alla logica nuova (statistiche
+  `heroicGames`/`heroicWins` al posto di `hardWins`, con migrazione dei
+  profili vecchi; stessi XP/carte del Pass in Normale e con amici).
+  `server/engine.mjs`, `server/engine.ts` e `render.yaml` invariati.

@@ -3,7 +3,8 @@
 // (evidenziazioni, modalità stesso schermo, tutorial).
 // Port fedele dell'implementazione originale (regolamento di Raffo, v1).
 
-export type Faction = "oscuri" | "bestie";
+export type Faction = "oscuri" | "bestie" | "trono";
+export const ALL_FACTIONS: Faction[] = ["oscuri", "bestie", "trono"];
 export type PieceType = "pawn" | "rook" | "knight" | "bishop" | "queen" | "king";
 export type Phase = "setup-roll" | "setup-mirror" | "move" | "action" | "over" | "tutorial";
 
@@ -51,6 +52,20 @@ export const DEFS: Record<Faction, Record<PieceType, PieceDef>> = {
     king: { name: "Re agghiacciante", hp: 10, atk: "Decapitatore", dice: [2, 6], range: "In mischia: un avversario intorno a sé",
       ability: "<b>Potere del Re</b> (una sola volta, resta fino a fine partita): un alleato crea un legame col Re e condivide i danni con lui finché uno dei due non muore; l'eccesso oltre i PF passa alla pedina legata. Il Re perde 2 PF." },
   },
+  trono: {
+    pawn: { name: "Anima inafferrabile", hp: 5, atk: "Lamento dell'anima", dice: [3, 2], range: "In mischia: diagonale in avanti",
+      ability: "Nessuna abilità. Se raggiunge l'altro lato della scacchiera, la fazione ottiene +1 danni a ogni attacco (cumulabile)." },
+    rook: { name: "Maestro degli inganni", hp: 6, atk: "Esplosione d'aura", dice: [3, 3], range: "In mischia: orizzontale o verticale, non in diagonale",
+      ability: "<b>Attiva — Inganno finale:</b> come azione di movimento può scambiarsi di posto con un'<b>Anima inafferrabile</b> alleata, ovunque si trovi. È tutto il suo movimento: niente altri passi prima o dopo. Poi può attaccare normalmente." },
+    knight: { name: "Ronan delle fiamme", hp: 6, atk: "Incendio", dice: null, fixed: 2, range: "Abilità: le 3 caselle della L scelta (2 passi in una direzione, poi 1 di lato)",
+      ability: "<b>Attiva — Incendio:</b> se Ronan si muove, poi può attaccare con Incendio dalla nuova casella; se invece attacca prima di muoversi, in quel turno <b>non può più muoversi</b> (né lui né un'altra pedina). L'attacco non colpisce una sola pedina nel raggio d'azione: colpisce <b>tutte le pedine</b> che si trovano sulle 3 caselle della L scelta (2 passi nella direzione lunga, poi 1 di lato, arrivo compreso), alleate comprese: <b>2 danni</b> ciascuna e <b>1 danno da ustione</b> all'inizio del turno successivo, una sola volta." },
+    bishop: { name: "Collezionista di voci", hp: 6, atk: "Voci spezzate", dice: [3, 3], range: "In mischia: entrambe le caselle diagonali davanti a sé, insieme",
+      ability: "<b>Passiva:</b> un solo tiro colpisce <b>entrambi</b> i nemici sulle due caselle diagonali frontali, con gli stessi danni." },
+    queen: { name: "Fata degli abissi", hp: 6, atk: "Raggio psichico", dice: [1, 6], range: "In mischia: un avversario intorno a sé; oppure Trama ipnotica a distanza in linea di visuale",
+      ability: "<b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>2 danni fissi</b> e la <b>immobilizza</b>, facendole perdere il turno successivo (non può muoversi né attaccare)." },
+    king: { name: "Signore di Sanguesogno", hp: 10, atk: "Arma di Sanguesogno", dice: [2, 6], range: "In mischia: un avversario intorno a sé",
+      ability: "<b>Potere del Re — Grido antico</b> (una sola volta): il Re sacrifica <b>2 PF</b> e <b>marchia</b> un alleato che non sia un'Anima inafferrabile né il Re. Quando un'altra creatura alleata sta per morire per un danno mortale, puoi <b>sacrificare la creatura marchiata</b>: lei cade e la creatura colpita resta in vita a <b>1 PF</b>. La scelta è tua, al momento del colpo." },
+  },
 };
 
 export interface MirrorOption { key: string; label: string; desc: string }
@@ -63,16 +78,32 @@ export const MIRROR_OPTIONS: MirrorOption[] = [
   { key: "none", label: "Non attivare lo Specchio", desc: "Le Torri bestiali non potranno attaccare per tutta la partita." },
 ];
 
-export const FACTION: Record<Faction, { label: string; dir: number }> = {
-  oscuri: { label: "Oscuri", dir: -1 },
-  bestie: { label: "Bestie del Caos", dir: 1 },
+export const FACTION: Record<Faction, {
+  label: string; short: string; icon: string; cls: string; tagline: string;
+}> = {
+  oscuri: { label: "Oscuri", short: "Oscuri", icon: "🌑", cls: "o", tagline: "Guardiani del Cristallo · scudi e Freccia magica" },
+  bestie: { label: "Bestie del Caos", short: "Bestie", icon: "🔥", cls: "b", tagline: "Invasori dal varco · Specchio e fuoco" },
+  trono: { label: "Trono di Sangue e Sogni", short: "Trono", icon: "🩸", cls: "t", tagline: "Fate malvagie Unseelie · inganni, fiamme e sogni" },
 };
-export function other(f: Faction): Faction { return f === "oscuri" ? "bestie" : "oscuri"; }
+/** Avversario nella partita in corso (le fazioni sono tre, i lati due). */
+export function opponentOf(S: GameState, f: Faction): Faction {
+  return S.sides[0] === f ? S.sides[1] : S.sides[0];
+}
+/** Direzione di avanzata: dipende dal lato schierato, non dalla fazione.
+ *  sides[0] sta in alto (righe 0-1) e avanza verso il basso (+1);
+ *  sides[1] sta in basso (righe 6-7) e avanza verso l'alto (-1). */
+export function directionOf(S: GameState, f: Faction): number {
+  return S.sides[0] === f ? 1 : -1;
+}
+export function factionClass(f: Faction): string { return FACTION[f].cls; }
 
 export interface Piece {
   id: number; faction: Faction; type: PieceType; r: number; c: number;
   hp: number; maxHp: number; alive: boolean; moved: boolean; variant: number;
-  trapped: boolean; grabbedBy: number | null; grabbing: number | null;
+  trapped: boolean; trappedBy: string | null;
+  /** Ustione di Ronan: 1 danno all'inizio del turno successivo, una volta. */
+  burned: boolean;
+  grabbedBy: number | null; grabbing: number | null;
   /** Appena sganciata dalla presa in questo turno: non può attaccare fino al turno successivo. */
   escapedGrab: boolean;
   shieldBy: number | null; shieldTarget: number | null;
@@ -86,7 +117,16 @@ export interface DiceInfo {
 }
 export interface GameEvent { seq: number; sfx: string[]; dice: DiceInfo | null }
 
+export interface PendingSacrifice {
+  victimId: number;
+  markedId: number;
+  faction: Faction;
+  sourceLabel: string;
+}
+
 export interface GameState {
+  /** Le due fazioni in campo: [lato alto, lato basso]. */
+  sides: [Faction, Faction];
   pieces: Piece[];
   phase: Phase;
   turn: Faction | null;
@@ -103,28 +143,84 @@ export interface GameState {
   guardiaUsed: Record<string, boolean>;
   kingPowerUsed: Record<Faction, boolean>;
   linkAllyId: number | null;
+  /** Creatura marchiata dal Grido antico del Signore di Sanguesogno. */
+  markedId: number | null;
+  /** Colpi mortali in attesa della scelta: sacrificare il marchiato? */
+  pendingSacrifices: PendingSacrifice[];
+  /** Fine turno rimandata finché la scelta del sacrificio è aperta. */
+  pendingEndTurn: boolean;
+  /** Ronan ha già usato Incendio in questo turno: se lo ha usato prima
+   *  di muoversi, il movimento del turno è consumato (niente mossa dopo). */
+  incendioUsedId: number | null;
+  /** Simulazioni IA: il sacrificio si decide da solo, senza prompt. */
+  autoSacrifice?: boolean;
   pawnBonus: Record<Faction, number>;
   lastMove: { from: { r: number; c: number }; to: { r: number; c: number } } | null;
   winner: Faction | null;
   abilitiesUsedThisTurn: boolean;
-  roll: { oscuri: number; bestie: number } | null;
+  roll: Record<Faction, number> | null;
   log: LogEntry[];
   undo: { pieces: Piece[]; pawnBonus: Record<Faction, number>; lastMove: GameState["lastMove"] } | null;
   lastEvent: GameEvent | null;
   seq: number;
 }
 
-export function freshState(names: Record<Faction, string>, timerOn: boolean): GameState {
+export function emptyNames(): Record<Faction, string> {
+  return { oscuri: "", bestie: "", trono: "" };
+}
+
+export function freshState(
+  names: Partial<Record<Faction, string>>,
+  timerOn: boolean,
+  sides: [Faction, Faction] = ["bestie", "oscuri"],
+): GameState {
   const S: GameState = {
+    sides: sides[0] === sides[1] ? ["bestie", "oscuri"] : [...sides],
     pieces: [], phase: "setup-roll", turn: null, first: null, round: 1, mirror: null,
-    names, timerOn, deadline: null,
+    names: { ...emptyNames(), ...names }, timerOn, deadline: null,
     movedId: null, castleIds: null, attackerId: null, attacked: false,
-    guardiaUsed: {}, kingPowerUsed: { oscuri: false, bestie: false }, linkAllyId: null,
-    pawnBonus: { oscuri: 0, bestie: 0 }, lastMove: null, winner: null,
+    guardiaUsed: {},
+    kingPowerUsed: { oscuri: false, bestie: false, trono: false },
+    linkAllyId: null, markedId: null, pendingSacrifices: [],
+    pendingEndTurn: false, incendioUsedId: null,
+    pawnBonus: { oscuri: 0, bestie: 0, trono: 0 }, lastMove: null, winner: null,
     abilitiesUsedThisTurn: false, roll: null, log: [], undo: null, lastEvent: null, seq: 0,
   };
   setupPieces(S);
-  pushLog(S, "⚔️ Le fazioni si schierano: <b>Oscuri</b> contro <b>Bestie del Caos</b>. Che vinca chi abbatte il Re nemico!", "sys");
+  pushLog(S, `⚔️ Le fazioni si schierano: <b>${FACTION[S.sides[1]].label}</b> contro <b>${FACTION[S.sides[0]].label}</b>. Che vinca chi abbatte il Re nemico!`, "sys");
+  return S;
+}
+
+/** Stanze create prima della terza fazione: completa i campi nuovi. */
+export function normalizeState(S: GameState): GameState {
+  if (!S.sides || S.sides.length !== 2 || S.sides[0] === S.sides[1]) {
+    S.sides = ["bestie", "oscuri"];
+  }
+  S.names = { ...emptyNames(), ...S.names };
+  S.kingPowerUsed = Object.assign(
+    { oscuri: false, bestie: false, trono: false },
+    S.kingPowerUsed as Partial<Record<Faction, boolean>>,
+  );
+  S.pawnBonus = Object.assign(
+    { oscuri: 0, bestie: 0, trono: 0 },
+    S.pawnBonus as Partial<Record<Faction, number>>,
+  );
+  S.markedId = S.markedId ?? null;
+  S.pendingSacrifices = S.pendingSacrifices ?? [];
+  S.pendingEndTurn = S.pendingEndTurn ?? false;
+  S.incendioUsedId = S.incendioUsedId ?? null;
+  // Stanze salvate con la vecchia regola (Incendio prima del movimento
+  // e poi mossa di Ronan): ora attaccare prima consuma il movimento,
+  // quindi la partita in corso passa subito alla fase azione.
+  if (S.incendioUsedId !== null && S.phase === "move") {
+    S.phase = "action";
+    S.attackerId = S.incendioUsedId;
+    S.attacked = true;
+  }
+  S.pieces.forEach((p) => {
+    p.trappedBy = p.trappedBy ?? (p.trapped ? "Freccia magica" : null);
+    p.burned = p.burned ?? false;
+  });
   return S;
 }
 
@@ -132,9 +228,9 @@ export function setupPieces(S: GameState): void {
   S.pieces = [];
   let id = 0;
   const back: PieceType[] = ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"];
-  (["bestie", "oscuri"] as Faction[]).forEach((f) => {
-    const backRow = f === "bestie" ? 0 : 7;
-    const pawnRow = f === "bestie" ? 1 : 6;
+  S.sides.forEach((f, side) => {
+    const backRow = side === 0 ? 0 : 7;
+    const pawnRow = side === 0 ? 1 : 6;
     back.forEach((t, c) => { S.pieces.push(mkPiece(S, id++, f, t, backRow, c)); });
     for (let c = 0; c < 8; c++) S.pieces.push(mkPiece(S, id++, f, "pawn", pawnRow, c));
   });
@@ -145,7 +241,8 @@ export function mkPiece(S: GameState, id: number, f: Faction, t: PieceType, r: n
   const variant = S.pieces.filter((q) => q.faction === f && q.type === t).length;
   return {
     id, faction: f, type: t, r, c, hp: d.hp, maxHp: d.hp, alive: true, moved: false, variant,
-    trapped: false, grabbedBy: null, grabbing: null, escapedGrab: false, shieldBy: null, shieldTarget: null,
+    trapped: false, trappedBy: null, burned: false,
+    grabbedBy: null, grabbing: null, escapedGrab: false, shieldBy: null, shieldTarget: null,
     bonusDmg: 0, crowned: false, label: d.name,
   };
 }
@@ -201,11 +298,16 @@ function refreshShields(S: GameState): void {
 }
 
 /* ---------- Movimento ---------- */
-export interface Move { r: number; c: number; castle?: { rookId: number; rookDestC: number } }
+export interface Move {
+  r: number; c: number;
+  castle?: { rookId: number; rookDestC: number };
+  /** Inganno finale: scambio di posto con questa Anima inafferrabile. */
+  swapId?: number;
+}
 export function movesFor(S: GameState, p: Piece): Move[] {
   if (!p.alive || p.trapped) return [];
   let res: Move[] = [];
-  const dir = FACTION[p.faction].dir;
+  const dir = directionOf(S, p.faction);
   const empty = (r: number, c: number) => inB(r, c) && at(S, r, c).length === 0;
   const add = (r: number, c: number, extra?: Partial<Move>) => { res.push({ r, c, ...extra }); };
   if (p.type === "pawn") {
@@ -273,88 +375,201 @@ export function movesFor(S: GameState, p: Piece): Move[] {
       }
     });
   }
+  // Inganno finale: il Maestro degli inganni si scambia di posto con
+  // un'Anima inafferrabile alleata. È tutto il suo movimento.
+  if (p.faction === "trono" && p.type === "rook") {
+    alivePieces(S, "trono")
+      .filter((q) => q.type === "pawn" && q.id !== p.id)
+      .forEach((q) => add(q.r, q.c, { swapId: q.id }));
+  }
   return res;
 }
 
 /* ---------- Attacco ---------- */
 export interface AttackSpec {
   dice: [number, number] | null; fixed: number | null; kind: string; atkName: string;
+  /** "primary" oppure l'attacco alternativo (Trama ipnotica). */
+  attackId: string;
 }
-export function attackSpec(S: GameState, p: Piece): AttackSpec | null {
+export function attackSpec(S: GameState, p: Piece, attackId = "primary"): AttackSpec | null {
   const d = def(p);
   if (p.faction === "bestie" && p.type === "rook") {
     if (!S.mirror || S.mirror === "none") return null;
     const src = DEFS.bestie[S.mirror as PieceType];
     const kind = S.mirror === "bishop" ? "line-orth" : S.mirror === "knight" ? "grab-orth" : "orth-adj";
-    return { dice: src.dice || null, fixed: src.fixed || null, kind, atkName: src.atk + " (Specchio del caos)" };
+    return { dice: src.dice || null, fixed: src.fixed || null, kind, atkName: src.atk + " (Specchio del caos)", attackId: "primary" };
+  }
+  if (attackId === "trama") {
+    if (!(p.faction === "trono" && p.type === "queen")) return null;
+    return { dice: null, fixed: 2, kind: "trama", atkName: "Trama ipnotica", attackId: "trama" };
   }
   let kind: string;
   if (p.type === "pawn") kind = "pawn-diag";
   else if (p.type === "rook") kind = "orth-adj";
-  else if (p.type === "knight") kind = p.faction === "oscuri" ? "knight-ranged" : "knight-grab";
-  else if (p.type === "bishop") kind = p.faction === "oscuri" ? "diag-adj" : "line-diag";
-  else kind = "around";
-  return { dice: d.dice || null, fixed: d.fixed || null, kind, atkName: d.atk };
+  else if (p.type === "knight") {
+    kind = p.faction === "oscuri" ? "knight-ranged"
+      : p.faction === "trono" ? "incendio" : "knight-grab";
+  } else if (p.type === "bishop") {
+    kind = p.faction === "oscuri" ? "diag-adj"
+      : p.faction === "trono" ? "diag-front-both" : "line-diag";
+  } else kind = "around";
+  return { dice: d.dice || null, fixed: d.fixed || null, kind, atkName: d.atk, attackId: "primary" };
+}
+
+/** Tutti gli attacchi a scelta di una pedina (la Fata ne ha due). */
+export function attackSpecs(S: GameState, p: Piece): AttackSpec[] {
+  const primary = attackSpec(S, p);
+  const out: AttackSpec[] = primary ? [primary] : [];
+  const trama = attackSpec(S, p, "trama");
+  if (trama) out.push(trama);
+  return out;
+}
+
+/** Le 3 caselle della L di Incendio: 2 passi nella direzione lunga,
+ *  poi 1 di lato, casella di arrivo compresa. */
+export function incendioSquares(p: Piece, destR: number, destC: number): { r: number; c: number }[] | null {
+  const dr = destR - p.r, dc = destC - p.c;
+  const adr = Math.abs(dr), adc = Math.abs(dc);
+  if (!((adr === 2 && adc === 1) || (adr === 1 && adc === 2))) return null;
+  if (!inB(destR, destC)) return null;
+  const sr = Math.sign(dr), sc = Math.sign(dc);
+  if (adr === 2) {
+    return [
+      { r: p.r + sr, c: p.c },
+      { r: p.r + 2 * sr, c: p.c },
+      { r: destR, c: destC },
+    ];
+  }
+  return [
+    { r: p.r, c: p.c + sc },
+    { r: p.r, c: p.c + 2 * sc },
+    { r: destR, c: destC },
+  ];
+}
+
+export interface IncendioOption {
+  r: number; c: number;
+  squares: { r: number; c: number }[];
+  targetIds: number[];
+}
+export function incendioOptions(S: GameState, p: Piece): IncendioOption[] {
+  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab) return [];
+  if (!(p.faction === "trono" && p.type === "knight")) return [];
+  const out: IncendioOption[] = [];
+  [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(([dr, dc]) => {
+    const r = p.r + (dr as number), c = p.c + (dc as number);
+    const squares = incendioSquares(p, r, c);
+    if (!squares) return;
+    const targetIds = squares.flatMap((sq) => at(S, sq.r, sq.c).map((q) => q.id));
+    out.push({ r, c, squares, targetIds });
+  });
+  return out;
 }
 
 export interface AttackOption {
-  r: number; c: number; targetId?: number; kind: "piece" | "line"; dir?: [number, number];
+  r: number; c: number; targetId?: number;
+  kind: "piece" | "line" | "multi";
+  dir?: [number, number];
+  attackId: string;
+  /** Bersagli colpiti insieme (Voci spezzate: entrambe le diagonali). */
+  targetIds?: number[];
 }
 export function attackOptions(S: GameState, p: Piece): AttackOption[] {
   // Chi è afferrato non attacca; chi si è appena sganciato scappando
   // non attacca in quel turno (torna a poterlo fare dal turno dopo).
   if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab) return [];
-  const spec = attackSpec(S, p);
-  if (!spec) return [];
   const res: AttackOption[] = [];
-  const dir = FACTION[p.faction].dir;
+  const dir = directionOf(S, p.faction);
   const enemyAt = (r: number, c: number) => at(S, r, c).filter((q) => q.faction !== p.faction);
-  const addPiece = (q: Piece) => { res.push({ r: q.r, c: q.c, targetId: q.id, kind: "piece" }); };
-  const adj = (dirs: number[][]) => dirs.forEach((d) => {
-    const dr = d[0] as number, dc = d[1] as number;
-    if (inB(p.r + dr, p.c + dc)) enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
-  });
-  if (spec.kind === "pawn-diag") {
-    [-1, 1].forEach((dc) => { if (inB(p.r + dir, p.c + dc)) enemyAt(p.r + dir, p.c + dc).forEach(addPiece); });
-  } else if (spec.kind === "orth-adj" || spec.kind === "grab-orth") {
-    adj([[-1, 0], [1, 0], [0, -1], [0, 1]]);
-  } else if (spec.kind === "diag-adj") {
-    adj([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
-  } else if (spec.kind === "around") {
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-      if (!dr && !dc) continue;
+  for (const spec of attackSpecs(S, p)) {
+    // Incendio è un'abilità a sé: dopo il movimento di Ronan, oppure
+    // subito da fermo consumando il movimento del turno. Non è
+    // l'attacco normale della fase azione.
+    if (spec.kind === "incendio") continue;
+    const addPiece = (q: Piece) => {
+      res.push({ r: q.r, c: q.c, targetId: q.id, kind: "piece", attackId: spec.attackId });
+    };
+    const adj = (dirs: number[][]) => dirs.forEach((d) => {
+      const dr = d[0] as number, dc = d[1] as number;
       if (inB(p.r + dr, p.c + dc)) enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
-    }
-  } else if (spec.kind === "knight-ranged") {
-    adj([[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]);
-  } else if (spec.kind === "knight-grab") {
-    // Bestia rituale: colpisce solo la preda sulla sua stessa casella,
-    // cioè quella su cui è atterrata col salto a L (o a cui è già avvinghiata).
-    enemyAt(p.r, p.c).forEach(addPiece);
-  } else if (spec.kind === "line-diag" || spec.kind === "line-orth") {
-    const dirs: [number, number][] = spec.kind === "line-diag"
-      ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
-      : [[-1, 0], [1, 0], [0, -1], [0, 1]];
-    dirs.forEach((d) => {
-      const squares: { r: number; c: number }[] = [];
-      let r = p.r + d[0], c = p.c + d[1], has = false;
-      while (inB(r, c)) {
-        squares.push({ r, c });
-        const occ = at(S, r, c);
-        if (occ.length) has = true;
-        // Lo scudo della Guardia nera blocca la linea: le caselle dietro
-        // la pedina scudata non sono bersagliabili da questo attacco.
-        if (occ.some((q) => hasShield(S, q))) break;
-        r += d[0]; c += d[1];
-      }
-      if (has) squares.forEach((sq) => { res.push({ r: sq.r, c: sq.c, kind: "line", dir: d }); });
     });
-  }
-  // Chi combatte in mischia può colpire anche un nemico sulla propria
-  // casella (es. la Bestia rituale atterrata addosso senza avvinghiarsi
-  // perché il bersaglio era immune: la preda resta libera di reagire).
-  if (["pawn-diag", "orth-adj", "diag-adj", "around", "grab-orth"].includes(spec.kind)) {
-    enemyAt(p.r, p.c).forEach(addPiece);
+    if (spec.kind === "pawn-diag") {
+      [-1, 1].forEach((dc) => { if (inB(p.r + dir, p.c + dc)) enemyAt(p.r + dir, p.c + dc).forEach(addPiece); });
+    } else if (spec.kind === "orth-adj" || spec.kind === "grab-orth") {
+      adj([[-1, 0], [1, 0], [0, -1], [0, 1]]);
+    } else if (spec.kind === "diag-adj") {
+      adj([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
+    } else if (spec.kind === "diag-front-both") {
+      // Voci spezzate: entrambe le caselle diagonali davanti, insieme.
+      const targets = [-1, 1]
+        .filter((dc) => inB(p.r + dir, p.c + dc))
+        .flatMap((dc) => enemyAt(p.r + dir, p.c + dc));
+      if (targets.length) {
+        const targetIds = targets.map((q) => q.id);
+        targets.forEach((q) => {
+          res.push({
+            r: q.r, c: q.c, targetId: q.id, kind: "multi",
+            attackId: spec.attackId, targetIds,
+          });
+        });
+      }
+    } else if (spec.kind === "around") {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        if (inB(p.r + dr, p.c + dc)) enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
+      }
+    } else if (spec.kind === "knight-ranged") {
+      adj([[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]);
+    } else if (spec.kind === "knight-grab") {
+      // Bestia rituale: colpisce solo la preda sulla sua stessa casella,
+      // cioè quella su cui è atterrata col salto a L (o a cui è già avvinghiata).
+      enemyAt(p.r, p.c).forEach(addPiece);
+    } else if (spec.kind === "trama") {
+      // Trama ipnotica: prima pedina in linea di visuale, in ogni
+      // direzione; non oltrepassa nessuno, alleati compresi come
+      // ostacolo (ma il bersaglio deve essere un nemico).
+      const dirs: [number, number][] = [
+        [-1, 0], [1, 0], [0, -1], [0, 1],
+        [-1, -1], [-1, 1], [1, -1], [1, 1],
+      ];
+      dirs.forEach((d) => {
+        let r = p.r + d[0], c = p.c + d[1];
+        while (inB(r, c)) {
+          const occ = at(S, r, c);
+          if (occ.length) {
+            occ.filter((q) => q.faction !== p.faction).forEach(addPiece);
+            break;
+          }
+          r += d[0]; c += d[1];
+        }
+      });
+    } else if (spec.kind === "line-diag" || spec.kind === "line-orth") {
+      const dirs: [number, number][] = spec.kind === "line-diag"
+        ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+        : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      dirs.forEach((d) => {
+        const squares: { r: number; c: number }[] = [];
+        let r = p.r + d[0], c = p.c + d[1], has = false;
+        while (inB(r, c)) {
+          squares.push({ r, c });
+          const occ = at(S, r, c);
+          if (occ.length) has = true;
+          // Lo scudo della Guardia nera blocca la linea: le caselle dietro
+          // la pedina scudata non sono bersagliabili da questo attacco.
+          if (occ.some((q) => hasShield(S, q))) break;
+          r += d[0]; c += d[1];
+        }
+        if (has) squares.forEach((sq) => {
+          res.push({ r: sq.r, c: sq.c, kind: "line", dir: d, attackId: spec.attackId });
+        });
+      });
+    }
+    // Chi combatte in mischia può colpire anche un nemico sulla propria
+    // casella (es. la Bestia rituale atterrata addosso senza avvinghiarsi
+    // perché il bersaglio era immune: la preda resta libera di reagire).
+    if (["pawn-diag", "orth-adj", "diag-adj", "around", "grab-orth"].includes(spec.kind)) {
+      enemyAt(p.r, p.c).forEach(addPiece);
+    }
   }
   return res;
 }
@@ -387,9 +602,61 @@ function killPiece(S: GameState, p: Piece, fx: Fx): void {
   if (p.grabbing !== null) { const prey = piece(S, p.grabbing); if (prey && prey.grabbedBy === p.id) prey.grabbedBy = null; p.grabbing = null; }
   if (p.grabbedBy !== null) { const b = piece(S, p.grabbedBy); if (b && b.grabbing === p.id) b.grabbing = null; p.grabbedBy = null; }
   if (S.linkAllyId === p.id) S.linkAllyId = null;
-  pushLog(S, "💀 <b>" + p.label + "</b> (" + FACTION[p.faction].label + ") cade sul campo di battaglia!", p.faction === "oscuri" ? "o" : "b");
+  if (S.markedId === p.id) S.markedId = null;
+  S.pendingSacrifices = S.pendingSacrifices.filter((x) => x.victimId !== p.id);
+  // Se il marchiato cade prima della scelta, chi aspettava il suo
+  // sacrificio non può più essere salvato.
+  const orphaned = S.pendingSacrifices.filter((x) => x.markedId === p.id);
+  if (orphaned.length) {
+    S.pendingSacrifices = S.pendingSacrifices.filter((x) => x.markedId !== p.id);
+    orphaned.forEach((x) => {
+      const v = piece(S, x.victimId);
+      if (v && v.alive) { v.hp = 0; killPiece(S, v, fx); }
+    });
+  }
+  pushLog(S, "💀 <b>" + p.label + "</b> (" + FACTION[p.faction].label + ") cade sul campo di battaglia!", factionClass(p.faction));
   fx.sfx.push(p.type === "king" ? "king-death" : "death");
-  if (p.type === "king" && !S.winner) { S.winner = other(p.faction); S.phase = "over"; S.deadline = null; }
+  if (p.type === "king" && !S.winner) {
+    S.winner = opponentOf(S, p.faction); S.phase = "over"; S.deadline = null;
+    S.pendingSacrifices = [];
+  }
+}
+
+const TYPE_RANK: Record<PieceType, number> = {
+  pawn: 1, bishop: 3, knight: 3, rook: 3, queen: 5, king: 10,
+};
+
+/** Il computer sacrifica il marchiato solo se salva qualcuno che vale di più. */
+export function shouldSacrifice(S: GameState, pending: PendingSacrifice): boolean {
+  const victim = piece(S, pending.victimId);
+  const marked = piece(S, pending.markedId);
+  if (!victim || !marked || !victim.alive || !marked.alive) return false;
+  if (victim.type === "king") return true;
+  const v = TYPE_RANK[victim.type] * 10 + victim.maxHp;
+  const m = TYPE_RANK[marked.type] * 10 + marked.hp;
+  return v > m;
+}
+
+/** Risolve la prima scelta di sacrificio aperta. */
+export function resolveSacrifice(S: GameState, accept: boolean, fx: Fx): boolean {
+  const pending = S.pendingSacrifices[0];
+  if (!pending) return false;
+  S.pendingSacrifices.shift();
+  const victim = piece(S, pending.victimId);
+  const marked = piece(S, pending.markedId);
+  if (!victim || !victim.alive) return true;
+  if (accept && marked && marked.alive && marked.id !== victim.id) {
+    victim.hp = 1;
+    S.markedId = null;
+    pushLog(S, `🩸 <b>${marked.label}</b> viene sacrificato dal Grido antico: <b>${victim.label}</b> resta in vita a <b>1 PF</b>.`, "t");
+    fx.sfx.push("kingpower:trono", "death");
+    killPiece(S, marked, fx);
+  } else {
+    pushLog(S, `🩸 Il marchio non viene speso: <b>${victim.label}</b> cade sotto il colpo mortale.`, "t");
+    victim.hp = 0;
+    killPiece(S, victim, fx);
+  }
+  return true;
 }
 
 export function applyDamage(S: GameState, target: Piece, amount: number, sourceLabel: string, fx: Fx): { dealt: number; immune: boolean } {
@@ -425,6 +692,34 @@ export function applyDamage(S: GameState, target: Piece, amount: number, sourceL
     }
     return { dealt: amount, immune: false };
   }
+  // Grido antico: un colpo mortale su un alleato del Trono può essere
+  // pagato sacrificando la creatura marchiata. La scelta è del difensore:
+  // la vittima resta a 1 PF finché non decide (nelle simulazioni IA
+  // decide subito l'euristica).
+  if (
+    target.faction === "trono" && amount >= target.hp && S.markedId !== null &&
+    S.markedId !== target.id &&
+    !S.pendingSacrifices.some((x) => x.victimId === target.id)
+  ) {
+    const marked = piece(S, S.markedId);
+    if (marked && marked.alive) {
+      fx.sfx.push("hit");
+      pushLog(S, "💥 <b>" + target.label + "</b> subisce <b>" + amount + "</b> danni da " + sourceLabel + ": colpo <b>mortale</b>!");
+      const pending: PendingSacrifice = {
+        victimId: target.id, markedId: marked.id,
+        faction: target.faction, sourceLabel,
+      };
+      target.hp = 1;
+      S.pendingSacrifices.push(pending);
+      if (S.autoSacrifice) {
+        resolveSacrifice(S, shouldSacrifice(S, pending), fx);
+      } else {
+        pushLog(S, `🩸 <b>Grido antico:</b> sacrificare <b>${marked.label}</b> per salvare <b>${target.label}</b> a 1 PF? La scelta è di ${logName(S, target.faction)}.`, "t");
+        fx.sfx.push("kingpower:trono");
+      }
+      return { dealt: amount, immune: false };
+    }
+  }
   target.hp -= amount;
   fx.sfx.push("hit");
   pushLog(S, "💥 <b>" + target.label + "</b> subisce <b>" + amount + "</b> danni da " + sourceLabel + " → " + Math.max(0, target.hp) + " PF.");
@@ -436,7 +731,7 @@ function kingPaysCost(S: GameState, f: Faction, fx: Fx): void {
   const king = alivePieces(S, f).find((q) => q.type === "king");
   if (!king) return;
   king.hp -= 2;
-  pushLog(S, "👑 <b>" + king.label + "</b> paga il prezzo del potere: −2 PF → " + Math.max(0, king.hp) + " PF.", f === "oscuri" ? "o" : "b");
+  pushLog(S, "👑 <b>" + king.label + "</b> paga il prezzo del potere: −2 PF → " + Math.max(0, king.hp) + " PF.", factionClass(f));
   if (king.hp <= 0) killPiece(S, king, fx);
 }
 
@@ -446,6 +741,8 @@ export function badges(S: GameState, p: Piece): string[] {
   if (p.trapped) b.push("⛓️");
   if (p.grabbedBy !== null) b.push("✊");
   if (S.linkAllyId === p.id || (p.faction === "bestie" && p.type === "king" && S.linkAllyId !== null)) b.push("🔗");
+  if (S.markedId === p.id) b.push("🩸");
+  if (p.burned) b.push("♨️");
   if (p.crowned) b.push("👑");
   return b;
 }
@@ -459,7 +756,9 @@ export type GameAction =
   | { type: "backToMove" }
   | { type: "undoMove" }
   | { type: "chooseAttacker"; pieceId: number }
-  | { type: "attack"; r: number; c: number }
+  | { type: "attack"; r: number; c: number; attackId?: string }
+  | { type: "incendio"; pieceId: number; r: number; c: number }
+  | { type: "sacrificeChoice"; accept: boolean }
   | { type: "shield"; guardiaId: number; targetId: number }
   | { type: "shieldRemove"; guardiaId: number }
   | { type: "kingPower"; targetId: number }
@@ -500,25 +799,40 @@ function doMove(S: GameState, p: Piece, m: Move, fx: Fx): void {
   const preyAtDest = p.faction === "bestie" && p.type === "knight"
     ? at(S, m.r, m.c).filter((q) => q.faction !== p.faction)
     : [];
+  const swapPartner = m.swapId !== undefined ? piece(S, m.swapId) : undefined;
+  if (swapPartner && swapPartner.alive) {
+    // Inganno finale: l'Anima prende il posto del Maestro e viceversa.
+    // Se l'Anima era afferrata, lo scambio la strappa alla presa.
+    if (swapPartner.grabbedBy !== null) {
+      const beast = piece(S, swapPartner.grabbedBy);
+      if (beast && beast.grabbing === swapPartner.id) beast.grabbing = null;
+      swapPartner.grabbedBy = null;
+    }
+    swapPartner.r = from.r; swapPartner.c = from.c; swapPartner.moved = true;
+  }
   p.r = m.r; p.c = m.c; p.moved = true;
   S.lastMove = { from, to: { r: m.r, c: m.c } };
   S.movedId = p.id; S.attackerId = p.id; S.castleIds = null;
-  if (preyAtDest.length) {
+  if (swapPartner && swapPartner.alive) {
+    pushLog(S, `🩸🎭 <b>Inganno finale!</b> <b>${p.label}</b> si scambia di posto con <b>${swapPartner.label}</b>: ora è in ${sqName(m.r, m.c)}, l'Anima in ${sqName(from.r, from.c)}.`, "t");
+    fx.sfx.push("magic");
+  } else if (preyAtDest.length) {
     pushLog(S, "🔥✊ <b>" + p.label + "</b> salta a L " + sqName(from.r, from.c) + " → " + sqName(m.r, m.c) + " e atterra su <b>" + (preyAtDest[0] as Piece).label + "</b>: ora può avvinghiarsi e colpire con i Folli artigli.", "b");
   } else {
-    pushLog(S, (p.faction === "oscuri" ? "🌑" : "🔥") + " <b>" + p.label + "</b> si muove " + sqName(from.r, from.c) + " → " + sqName(m.r, m.c) + ".", p.faction === "oscuri" ? "o" : "b");
+    pushLog(S, FACTION[p.faction].icon + " <b>" + p.label + "</b> si muove " + sqName(from.r, from.c) + " → " + sqName(m.r, m.c) + ".", factionClass(p.faction));
   }
   if (m.castle) {
     const rook = piece(S, m.castle.rookId);
     if (rook) {
       rook.c = m.castle.rookDestC; rook.moved = true;
       S.castleIds = [p.id, rook.id];
-      pushLog(S, "🏰 <b>Arrocco!</b> " + rook.label + " si sposta in " + sqName(rook.r, rook.c) + ". Potrà attaccare il Re oppure la Torre.", p.faction === "oscuri" ? "o" : "b");
+      pushLog(S, "🏰 <b>Arrocco!</b> " + rook.label + " si sposta in " + sqName(rook.r, rook.c) + ". Potrà attaccare il Re oppure la Torre.", factionClass(p.faction));
     }
   }
-  if (p.type === "pawn" && !p.crowned && ((p.faction === "oscuri" && p.r === 0) || (p.faction === "bestie" && p.r === 7))) {
+  const farRow = directionOf(S, p.faction) === -1 ? 0 : 7;
+  if (p.type === "pawn" && !p.crowned && p.r === farRow) {
     p.crowned = true; S.pawnBonus[p.faction] += 1;
-    pushLog(S, "👑 <b>" + p.label + "</b> raggiunge l'altro lato della scacchiera! La fazione ottiene <b>+1 danni</b> a ogni attacco (totale +" + S.pawnBonus[p.faction] + ").", p.faction === "oscuri" ? "o" : "b");
+    pushLog(S, "👑 <b>" + p.label + "</b> raggiunge l'altro lato della scacchiera! La fazione ottiene <b>+1 danni</b> a ogni attacco (totale +" + S.pawnBonus[p.faction] + ").", factionClass(p.faction));
     fx.sfx.push("crown");
   }
   refreshShields(S);
@@ -527,13 +841,13 @@ function doMove(S: GameState, p: Piece, m: Move, fx: Fx): void {
 }
 
 function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): DiceInfo | null {
-  const spec = attackSpec(S, attacker);
+  const spec = attackSpec(S, attacker, opt.attackId);
   if (!spec) return null;
   const bonus = S.pawnBonus[attacker.faction] + attacker.bonusDmg;
-  pushLog(S, (attacker.faction === "oscuri" ? "🌑" : "🔥") + " <b>" + attacker.label + "</b> usa <b>" + spec.atkName + "</b>!", attacker.faction === "oscuri" ? "o" : "b");
+  pushLog(S, FACTION[attacker.faction].icon + " <b>" + attacker.label + "</b> usa <b>" + spec.atkName + "</b>!", factionClass(attacker.faction));
   fx.sfx.push(
     spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire"
-    : spec.kind === "knight-ranged" ? "magic"
+    : spec.kind === "knight-ranged" || spec.kind === "trama" || spec.kind === "diag-front-both" ? "magic"
     : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab"
     : "slash",
   );
@@ -568,6 +882,12 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
     if (shielded && behindShield) {
       pushLog(S, "🛡️ I colpi si bloccano sullo scudo di <b>" + shielded.label + "</b>: la linea non perfora e chi sta dietro di lui è salvo.", "o");
     }
+  } else if (opt.kind === "multi" && opt.targetIds) {
+    // Voci spezzate: stesso tiro su entrambe le diagonali davanti.
+    opt.targetIds.forEach((id) => {
+      const t = piece(S, id);
+      if (t && t.alive) applyDamage(S, t, total, spec.atkName, fx);
+    });
   } else if (opt.targetId !== undefined) {
     const target = piece(S, opt.targetId);
     if (target && target.alive) {
@@ -577,9 +897,14 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
       }
       if (!res.immune) {
         if (spec.kind === "knight-ranged" && target.alive) {
-          target.trapped = true;
+          target.trapped = true; target.trappedBy = "Freccia magica";
           fx.sfx.push("trap");
           pushLog(S, "⛓️ <b>" + target.label + "</b> è intrappolato dalla Freccia magica: nel suo turno non potrà muoversi né attaccare.");
+        }
+        if (spec.kind === "trama" && target.alive) {
+          target.trapped = true; target.trappedBy = "Trama ipnotica";
+          fx.sfx.push("trap");
+          pushLog(S, "🩸🌀 <b>" + target.label + "</b> è immobilizzato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
         }
         if (spec.kind === "knight-grab" || spec.kind === "grab-orth") {
           if (attacker.grabbing !== null && attacker.grabbing !== target.id) {
@@ -619,18 +944,40 @@ function endTurn(S: GameState, auto: boolean, fx: Fx): void {
     applyDamage(S, p, 1, "la presa della Bestia rituale", fx);
   });
   if (S.phase === "over") { fx.sfx.push("win"); return; }
+  if (S.pendingSacrifices.length) {
+    // Il turno non passa finché il difensore non sceglie il sacrificio.
+    S.pendingEndTurn = true;
+    S.deadline = null;
+    return;
+  }
   alivePieces(S, cur).forEach((p) => {
-    if (p.trapped) { p.trapped = false; pushLog(S, "⛓️ <b>" + p.label + "</b> si libera dalla Freccia magica."); }
+    if (p.trapped) {
+      p.trapped = false;
+      pushLog(S, "⛓️ <b>" + p.label + "</b> si libera da " + (p.trappedBy ?? "Freccia magica") + ".");
+      p.trappedBy = null;
+    }
     // Il divieto di attacco di chi è scappato vale solo per quel turno.
     p.escapedGrab = false;
   });
-  S.turn = other(cur);
+  S.turn = opponentOf(S, cur);
   if (S.turn === S.first) S.round++;
   S.phase = "move"; S.movedId = null; S.castleIds = null; S.attackerId = null; S.attacked = false;
   S.guardiaUsed = {}; S.abilitiesUsedThisTurn = false; S.undo = null;
+  S.incendioUsedId = null; S.pendingEndTurn = false;
   refreshShields(S);
   pushLog(S, "— Turno di <b>" + logName(S, S.turn) + "</b> (" + FACTION[S.turn].label + "), round " + S.round + " —", "sys");
   fx.sfx.push("turn:" + S.turn);
+  // Ustione di Ronan: 1 danno all'inizio del turno successivo, una
+  // sola volta, a chiunque sia stato colpito da Incendio.
+  alivePieces(S).filter((p) => p.burned).slice().forEach((p) => {
+    if (!p.alive) return;
+    p.burned = false;
+    pushLog(S, "♨️ L'ustione di Incendio brucia <b>" + p.label + "</b>: 1 danno.", "t");
+    fx.sfx.push("fire");
+    applyDamage(S, p, 1, "l'ustione di Incendio", fx);
+  });
+  if ((S.phase as Phase) === "over") { fx.sfx.push("win"); S.deadline = null; return; }
+  if (S.pendingSacrifices.length) { S.deadline = null; return; }
   startTurnTimer(S);
 }
 
@@ -645,20 +992,36 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
   const fail = (error: string): ApplyResult => ({ ok: false, error });
   const myTurn = S.turn === actor && (S.phase === "move" || S.phase === "action");
 
+  // Colpo mortale in attesa: prima decide il difensore del Trono.
+  if (
+    S.pendingSacrifices.length &&
+    action.type !== "sacrificeChoice" && action.type !== "resign" &&
+    action.type !== "rematch"
+  ) {
+    return fail("Prima la scelta del Grido antico: sacrificare la creatura marchiata per salvare chi sta per morire?");
+  }
+
   switch (action.type) {
     case "rollFirst": {
       if (S.phase !== "setup-roll") return fail("Il dado iniziale è già stato tirato.");
+      const [top, bottom] = S.sides;
       const a = rollDie(6), b = rollDie(6);
-      S.roll = { oscuri: a, bestie: b };
+      S.roll = { oscuri: 0, bestie: 0, trono: 0 };
+      S.roll[top] = a; S.roll[bottom] = b;
       fx.sfx.push("dice", "dice-land");
       if (a === b) {
         pushLog(S, "🎲 Dado iniziale: " + a + " contro " + b + " — pareggio, si ritira.", "sys");
       } else {
-        S.first = a > b ? "oscuri" : "bestie";
+        S.first = a > b ? top : bottom;
         S.turn = S.first;
-        S.phase = "setup-mirror";
-        pushLog(S, "🎲 Dado iniziale: Oscuri " + a + ", Bestie " + b + ". Prima mossa a <b>" + logName(S, S.first) + "</b> (" + FACTION[S.first].label + ").", "sys");
+        // Lo Specchio del Caos esiste solo se le Bestie sono in campo.
+        S.phase = S.sides.includes("bestie") ? "setup-mirror" : "move";
+        pushLog(S, `🎲 Dado iniziale: ${FACTION[top].short} ${a}, ${FACTION[bottom].short} ${b}. Prima mossa a <b>${logName(S, S.first)}</b> (${FACTION[S.first].label}).`, "sys");
         fx.sfx.push("success");
+        if (S.phase === "move") {
+          pushLog(S, "— Turno di <b>" + logName(S, S.turn) + "</b> (" + FACTION[S.turn].label + "), round 1 —", "sys");
+          startTurnTimer(S);
+        }
       }
       break;
     }
@@ -681,6 +1044,9 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       break;
     }
     case "move": {
+      if (S.incendioUsedId !== null && S.turn === actor) {
+        return fail("Ronan ha già attaccato con Incendio in questo turno: non può più muoversi, né lui né un'altra pedina. Se si muove prima, poi può attaccare.");
+      }
       if (!myTurn || S.phase !== "move") return fail("Non è il tuo momento di muoverti.");
       const p = piece(S, action.pieceId);
       if (!p || !p.alive || p.faction !== actor) return fail("Pedina non valida.");
@@ -691,7 +1057,8 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
     }
     case "skipMove": {
       if (!myTurn || S.phase !== "move") return fail("Non puoi saltare il movimento ora.");
-      S.phase = "action"; S.attackerId = null;
+      S.phase = "action";
+      S.attackerId = S.incendioUsedId;
       fx.sfx.push("click");
       break;
     }
@@ -721,6 +1088,7 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       if (!allowed) return fail("Deve attaccare la pedina che si è mossa.");
       if (p.grabbedBy !== null) return fail(p.label + " è nella presa della Bestia rituale: può solo scappare o lasciar agire un'altra pedina.");
       if (p.escapedGrab) return fail(p.label + " ha appena rotto la presa scappando: in questo turno non può attaccare.");
+      if (S.incendioUsedId === p.id) return fail("Ronan ha già usato Incendio in questo turno.");
       S.attackerId = p.id;
       fx.sfx.push("select-" + p.faction);
       break;
@@ -732,10 +1100,83 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       if (!attacker || !attacker.alive || attacker.faction !== actor) return fail("Attaccante non valido.");
       if (attacker.grabbedBy !== null) return fail(attacker.label + " è nella presa della Bestia rituale: può solo scappare o lasciar agire un'altra pedina.");
       if (attacker.escapedGrab) return fail(attacker.label + " ha appena rotto la presa scappando: in questo turno non può attaccare.");
-      const opt = attackOptions(S, attacker).find((o) => o.r === action.r && o.c === action.c);
-      if (!opt) return fail("Bersaglio fuori portata.");
+      if (attacker.faction === "trono" && attacker.type === "knight") {
+        return fail("Ronan attacca con Incendio: scegli una casella a L da incendiare.");
+      }
+      const wantId = action.attackId ?? "primary";
+      const opt = attackOptions(S, attacker).find(
+        (o) => o.r === action.r && o.c === action.c && o.attackId === wantId,
+      );
+      if (!opt) return fail("Bersaglio fuori portata per questo attacco.");
       dice = doAttack(S, attacker, opt, fx);
       if ((S.phase as Phase) === "over") fx.sfx.push("win");
+      break;
+    }
+    case "incendio": {
+      if (!myTurn) return fail("Non è il tuo turno.");
+      if (actor !== "trono") return fail("Solo Ronan delle fiamme usa Incendio.");
+      if (S.attacked || S.incendioUsedId !== null) return fail("Incendio è già stato usato in questo turno.");
+      const ronan = piece(S, action.pieceId);
+      if (!ronan || !ronan.alive || ronan.faction !== "trono" || ronan.type !== "knight") {
+        return fail("Ronan delle fiamme non valido.");
+      }
+      if (S.phase === "action") {
+        // Dopo il movimento: deve essere Ronan ad aver mosso, oppure
+        // nessuno si è mosso e Ronan è l'attaccante scelto.
+        const allowed = S.movedId === ronan.id ||
+          (S.movedId === null && S.attackerId === ronan.id);
+        if (!allowed) return fail("Dopo il movimento Incendio lo usa Ronan solo se si è mosso lui, o se nessuno si è mosso.");
+      }
+      const opt = incendioOptions(S, ronan).find((o) => o.r === action.r && o.c === action.c);
+      if (!opt) return fail("Scegli una casella a L da Ronan da incendiare.");
+      const beforeMove = S.phase === "move";
+      pushLog(S, `🩸🔥 <b>Ronan delle fiamme</b> usa <b>Incendio</b> ${beforeMove ? "prima di muoversi, quindi in questo turno non si muove più" : "dopo il movimento"}: le fiamme corrono su tutta la L verso ${sqName(opt.r, opt.c)} e colpiscono <b>tutte le pedine</b> sulle sue 3 caselle!`, "t");
+      fx.sfx.push("fire", "dice-land");
+      const targets = opt.targetIds
+        .map((id) => piece(S, id))
+        .filter((q): q is Piece => !!q && q.alive);
+      if (!targets.length) pushLog(S, "🔥 Le fiamme lambiscono caselle vuote: nessuno viene colpito.", "t");
+      targets.forEach((t) => {
+        if (!t.alive) return;
+        const res = applyDamage(S, t, 2, "Incendio", fx);
+        if (!res.immune && t.alive) {
+          t.burned = true;
+          pushLog(S, `♨️ <b>${t.label}</b> è ustionato: subirà 1 danno all'inizio del turno successivo.`, "t");
+        }
+      });
+      S.attacked = true;
+      S.incendioUsedId = ronan.id;
+      S.abilitiesUsedThisTurn = true;
+      S.attackerId = ronan.id;
+      // Attaccare prima di muoversi consuma il movimento del turno:
+      // si passa alla fase azione e nessuno può più muoversi.
+      // Muoversi prima, invece, lascia Ronan libero di attaccare dopo.
+      if (beforeMove && (S.phase as Phase) !== "over") S.phase = "action";
+      dice = {
+        faces: [2], sides: 0, fixed: true, label: "Incendio · fissi",
+        total: 2, bonus: 0, seq: S.seq + 1,
+      };
+      refreshShields(S);
+      if ((S.phase as Phase) === "over") fx.sfx.push("win");
+      break;
+    }
+    case "sacrificeChoice": {
+      const pending = S.pendingSacrifices[0];
+      if (!pending) return fail("Nessuna scelta di sacrificio in attesa.");
+      if (actor !== pending.faction) {
+        return fail("La scelta del Grido antico spetta al giocatore del Trono di Sangue e Sogni.");
+      }
+      resolveSacrifice(S, action.accept, fx);
+      if ((S.phase as Phase) === "over") { fx.sfx.push("win"); break; }
+      if (!S.pendingSacrifices.length) {
+        if (S.pendingEndTurn) {
+          S.pendingEndTurn = false;
+          endTurn(S, false, fx);
+        } else if (S.phase === "move" || S.phase === "action") {
+          // La clessidra riparte per chi deve ancora agire.
+          startTurnTimer(S);
+        }
+      }
       break;
     }
     case "shield": {
@@ -781,13 +1222,18 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       const target = piece(S, action.targetId);
       if (!target || !target.alive || target.faction !== actor) return fail("Pedina non valida.");
       if (actor === "bestie" && target.type === "king") return fail("Il legame va creato con un alleato, non col Re stesso.");
+      if (actor === "trono" && target.type === "pawn") return fail("Il Grido antico non può marchiare un'Anima inafferrabile: scegli un'altra creatura.");
+      if (actor === "trono" && target.type === "king") return fail("Il Grido antico marchia un alleato, non il Signore di Sanguesogno stesso.");
       S.kingPowerUsed[actor] = true; S.abilitiesUsedThisTurn = true;
       if (actor === "oscuri") {
         target.bonusDmg += 3;
         pushLog(S, "👑 <b>Luna urlante</b> benedice <b>" + target.label + "</b>: +3 danni permanenti!", "o");
-      } else {
+      } else if (actor === "bestie") {
         S.linkAllyId = target.id;
         pushLog(S, "👑🔗 <b>" + target.label + "</b> è ora legato al Re agghiacciante: condivideranno i danni.", "b");
+      } else {
+        S.markedId = target.id;
+        pushLog(S, `👑🩸 Un <b>grido antico</b> risuona: <b>${target.label}</b> è marchiato. Quando un'altra creatura del Trono starà per morire, potrà essere sacrificato per salvarla a 1 PF.`, "t");
       }
       fx.sfx.push("kingpower:" + actor);
       kingPaysCost(S, actor, fx);
@@ -807,7 +1253,7 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
     }
     case "resign": {
       if (S.phase === "over") return fail("La partita è già finita.");
-      S.winner = other(actor);
+      S.winner = opponentOf(S, actor);
       S.phase = "over";
       S.deadline = null;
       pushLog(S, "🏳️ <b>" + logName(S, actor) + "</b> (" + FACTION[actor].label + ") si arrende. Vittoria a <b>" + logName(S, S.winner) + "</b>!", "sys");
@@ -815,7 +1261,7 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       break;
     }
     case "rematch": {
-      const fresh = freshState(S.names, S.timerOn);
+      const fresh = freshState(S.names, S.timerOn, S.sides);
       fresh.seq = S.seq;
       Object.assign(S, fresh);
       fx.sfx.push("success");
