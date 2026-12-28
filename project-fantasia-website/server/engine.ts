@@ -70,9 +70,9 @@ export const DEFS: Record<Faction, Record<PieceType, PieceDef>> = {
     pawn: { name: "Sentinella", hp: 5, atk: "QuadraX", dice: [3, 2], range: "In mischia: diagonale in avanti, come gli altri pedoni",
       ability: "Nessuna abilità. Se raggiunge l'altro lato della scacchiera, la fazione ottiene +1 danni a ogni attacco (cumulabile)." },
     rook: { name: "Cap titan", hp: 6, atk: "Colpo fratturante", dice: [1, 8], range: "A distanza: sulla sua verticale o orizzontale, a qualsiasi distanza, non perfora",
-      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il prossimo round <b>non può muoversi</b> a causa dello sparo potente (può però attaccare di nuovo)." },
+      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il turno successivo è in ricarica: <b>non può né muoversi né attaccare</b> a causa dello sparo potente." },
     knight: { name: "Mecha pegasus", hp: 6, atk: "Colpo ionico", dice: [2, 4], range: "In mischia: un avversario intorno a sé, in ogni direzione",
-      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima e/o dopo l'attacco</b>, con il normale movimento a L del Cavallo." },
+      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima oppure dopo l'attacco</b>, mai in entrambi i momenti: niente doppio movimento. Il movimento è il normale a L del Cavallo." },
     bishop: { name: "FORGIATO", hp: 6, atk: "Canto della lama", dice: [2, 4], range: "In mischia: in diagonale, come gli altri alfieri",
       ability: "<b>Attiva — Stretta paralizzante:</b> in mischia in diagonale può paralizzare per un turno l'avversario che tocca; può bersagliare un nuovo target ogni suo turno. Se usa la stretta su un bersaglio, può attaccare un altro sull'altra diagonale o lo stesso paralizzato." },
     queen: { name: "Regina Cremisi", hp: 6, atk: "Sferzata divina", dice: [2, 4], range: "In mischia: un avversario intorno a sé, in qualsiasi direzione",
@@ -122,7 +122,7 @@ export interface Piece {
   /** Appena sganciata dalla presa in questo turno: non può attaccare fino al turno successivo. */
   escapedGrab: boolean;
   shieldBy: number | null; shieldTarget: number | null;
-  /** Cap titan: in ricarica dopo il Colpo fratturante, questo round non si muove. */
+  /** Cap titan: in ricarica dopo il Colpo fratturante, in questo turno non si muove né attacca. */
   noMove: boolean;
   /** Cap titan: ha attaccato, al prossimo suo turno sarà in ricarica. */
   noMoveNext: boolean;
@@ -516,7 +516,8 @@ export interface AttackOption {
 export function attackOptions(S: GameState, p: Piece): AttackOption[] {
   // Chi è afferrato non attacca; chi si è appena sganciato scappando
   // non attacca in quel turno (torna a poterlo fare dal turno dopo).
-  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab) return [];
+  // Il Cap titan in ricarica non attacca nel suo turno successivo.
+  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab || p.noMove) return [];
   const res: AttackOption[] = [];
   const dir = directionOf(S, p.faction);
   const enemyAt = (r: number, c: number) => at(S, r, c).filter((q) => q.faction !== p.faction);
@@ -1066,10 +1067,16 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
   S.attacked = true;
   if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "rook") {
     attacker.noMoveNext = true;
-    pushLog(S, "🔋 Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il prossimo round non potrà muoversi (potrà però attaccare di nuovo).", "n");
+    pushLog(S, "🔋 Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il turno successivo non potrà né muoversi né attaccare.", "n");
   }
   if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "knight" && !attacker.trapped) {
-    S.propulsoriId = attacker.id;
+    // Propulsori: il movimento extra dopo l'attacco c'è solo se il
+    // Mecha pegasus non si è già mosso prima (niente doppio movimento).
+    if (S.movedId === attacker.id) {
+      pushLog(S, "⚙️🚀 <b>Propulsori:</b> il Mecha pegasus si è già mosso prima dell'attacco, quindi ora resta fermo: niente doppio movimento.", "n");
+    } else {
+      S.propulsoriId = attacker.id;
+    }
   }
   refreshShields(S);
   return {
@@ -1111,12 +1118,12 @@ function endTurn(S: GameState, auto: boolean, fx: Fx): void {
   S.incendioUsedId = null; S.pendingEndTurn = false;
   S.forgiatoUsed = {}; S.propulsoriId = null; S.propulsoriActive = false;
   // Ricarica del Cap titan: chi ha sparato nel suo turno scorso in
-  // questo round non si muove (ma può attaccare, e restare fermo anche dopo).
+  // questo turno non si muove né attacca.
   alivePieces(S, S.turn).forEach((p) => {
     p.noMove = !!p.noMoveNext;
     p.noMoveNext = false;
     if (p.noMove) {
-      pushLog(S, "🔋 <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo round non può muoversi.", "n");
+      pushLog(S, "🔋 <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo turno non può né muoversi né attaccare.", "n");
     }
   });
   refreshShields(S);
@@ -1469,6 +1476,7 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       }
       if (peg.trapped) return fail("Il Mecha pegasus è bloccato: niente Propulsori in questo turno.");
       if (peg.grabbedBy !== null) return fail("Il Mecha pegasus è nella presa della Bestia rituale: niente Propulsori.");
+      if (S.movedId === peg.id) return fail("Il Mecha pegasus si è già mosso prima dell'attacco: niente doppio movimento.");
       S.propulsoriActive = true;
       S.phase = "move";
       pushLog(S, "⚙️🚀 <b>Propulsori!</b> Il Mecha pegasus può muoversi ancora dopo l'attacco, col normale salto a L.", "n");

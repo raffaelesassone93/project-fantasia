@@ -176,7 +176,7 @@ var DEFS = {
       atk: "Colpo fratturante",
       dice: [1, 8],
       range: "A distanza: sulla sua verticale o orizzontale, a qualsiasi distanza, non perfora",
-      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il prossimo round <b>non può muoversi</b> a causa dello sparo potente (può però attaccare di nuovo)."
+      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il turno successivo è in ricarica: <b>non può né muoversi né attaccare</b> a causa dello sparo potente."
     },
     knight: {
       name: "Mecha pegasus",
@@ -184,7 +184,7 @@ var DEFS = {
       atk: "Colpo ionico",
       dice: [2, 4],
       range: "In mischia: un avversario intorno a sé, in ogni direzione",
-      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima e/o dopo l'attacco</b>, con il normale movimento a L del Cavallo."
+      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima oppure dopo l'attacco</b>, mai in entrambi i momenti: niente doppio movimento. Il movimento è il normale a L del Cavallo."
     },
     bishop: {
       name: "FORGIATO",
@@ -583,7 +583,7 @@ function incendioOptions(S, p) {
   return out;
 }
 function attackOptions(S, p) {
-  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab)
+  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab || p.noMove)
     return [];
   const res = [];
   const dir = directionOf(S, p.faction);
@@ -1106,10 +1106,14 @@ function doAttack(S, attacker, opt, fx) {
   S.attacked = true;
   if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "rook") {
     attacker.noMoveNext = true;
-    pushLog(S, "\uD83D\uDD0B Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il prossimo round non potrà muoversi (potrà però attaccare di nuovo).", "n");
+    pushLog(S, "\uD83D\uDD0B Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il turno successivo non potrà né muoversi né attaccare.", "n");
   }
   if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "knight" && !attacker.trapped) {
-    S.propulsoriId = attacker.id;
+    if (S.movedId === attacker.id) {
+      pushLog(S, "⚙️\uD83D\uDE80 <b>Propulsori:</b> il Mecha pegasus si è già mosso prima dell'attacco, quindi ora resta fermo: niente doppio movimento.", "n");
+    } else {
+      S.propulsoriId = attacker.id;
+    }
   }
   refreshShields(S);
   return {
@@ -1171,7 +1175,7 @@ function endTurn(S, auto, fx) {
     p.noMove = !!p.noMoveNext;
     p.noMoveNext = false;
     if (p.noMove) {
-      pushLog(S, "\uD83D\uDD0B <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo round non può muoversi.", "n");
+      pushLog(S, "\uD83D\uDD0B <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo turno non può né muoversi né attaccare.", "n");
     }
   });
   refreshShields(S);
@@ -1579,6 +1583,8 @@ function applyGameAction(S, actor, action) {
         return fail("Il Mecha pegasus è bloccato: niente Propulsori in questo turno.");
       if (peg.grabbedBy !== null)
         return fail("Il Mecha pegasus è nella presa della Bestia rituale: niente Propulsori.");
+      if (S.movedId === peg.id)
+        return fail("Il Mecha pegasus si è già mosso prima dell'attacco: niente doppio movimento.");
       S.propulsoriActive = true;
       S.phase = "move";
       pushLog(S, "⚙️\uD83D\uDE80 <b>Propulsori!</b> Il Mecha pegasus può muoversi ancora dopo l'attacco, col normale salto a L.", "n");

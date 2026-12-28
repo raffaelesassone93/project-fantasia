@@ -28,6 +28,13 @@ dell'anima 3d2 in diagonale in avanti). Motore e collezionabili
 ricompilati dalle sorgenti dello spazio; `server.mjs` accetta e inoltra
 `sacrificeId` per la scelta `sacrificeChoice` online.
 
+Aggiornamento 28 dicembre 2026, ore 23:21 CET — correzioni Norvaliss di Raffaele
+- **Cap titan**: dopo il Colpo fratturante, nel turno successivo è in ricarica e **non può né muoversi né attaccare** (prima poteva attaccare di nuovo). Il blocco vale anche per l'arrocco, e l'IA non lo sceglie più come attaccante mentre è in ricarica.
+- **Mecha pegasus, Propulsori**: può muoversi **prima dell'attacco OPPURE dopo l'attacco, mai in entrambi i momenti** (niente doppio movimento). Se si è già mosso prima di attaccare, dopo l'attacco resta fermo e il pulsante Propulsori non compare; se attacca senza essersi mosso, il pulsante compare e il movimento extra resta possibile. L'IA segue la stessa regola.
+- Testi aggiornati ovunque (schede dei pezzi, regole, suggerimenti in partita, registri di gioco).
+- `public/` sostituita con la nuova build (bundle `index-hsrpbjcy.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (68,70 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
 Aggiornamento 28 dicembre 2026, ore 22:50 CET — quarta fazione Norvaliss e lore completa
 - **Nuova quarta fazione giocabile: Norvaliss** (Impero magitecnico) — Sentinella
   (QuadraX 3d2), Cap titan (Colpo fratturante 1d8 a distanza in linea, non perfora,
