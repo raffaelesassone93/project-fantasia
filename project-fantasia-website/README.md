@@ -28,6 +28,43 @@ dell'anima 3d2 in diagonale in avanti). Motore e collezionabili
 ricompilati dalle sorgenti dello spazio; `server.mjs` accetta e inoltra
 `sacrificeId` per la scelta `sacrificeChoice` online.
 
+Aggiornamento 28 dicembre 2026, ore 22:50 CET — quarta fazione Norvaliss e lore completa
+- **Nuova quarta fazione giocabile: Norvaliss** (Impero magitecnico) — Sentinella
+  (QuadraX 3d2), Cap titan (Colpo fratturante 1d8 a distanza in linea, non perfora,
+  il round dopo lo sparo non può muoversi), FORGIATO (Canto della lama 2d4, Stretta
+  paralizzante attivabile ogni turno in diagonale in mischia), Mecha pegasus (Colpo
+  ionico 2d4 intorno a sé, Propulsori: può muoversi prima e/o dopo l'attacco), Regina
+  Cremisi (Sferzata divina 2d4, Talismano resiliente: immune alle condizioni
+  speciali), Re assolutista (Infliggi ferite gravi 2d6, Potere del Re: sacrifica 2 PF
+  per dare 3 PF a un alleato, una volta per partita). PF standard: pedone 5, altri 6,
+  Re 10. Artwork magitecnici (acciaio, ottone, circuiti ciano), ambiente e musica
+  dedicati; l'IA usa anche le nuove abilità. Selezionabile in tutte le modalità:
+  contro il computer, stesso schermo e online con codice stanza.
+- **Primo Crepuscolo e Cittadella Fantasma solo "in arrivo"**, non giocabili.
+- **Lore completa**: apertura con la Profezia del Velo, sezione "La lore di
+  Fantàsia" con i sei capitoli-racconto e l'arena rituale di Theren'Zai, al centro
+  delle isole nel cielo, dove gli Oscuri hanno creato l'arena per decidere chi
+  prende il Cristallo senza distruggere Fantàsia in una guerra vera.
+- **Titolo "Project Fantàsia" gotico pulito**, senza sovrapposizioni né ombre
+  doppie, anche su mobile. Logo **GearVII** e firma "Raffaele Sassone (RaffoxVII) —
+  GearVII © 2026", senza la scritta "casa di produzione".
+- **Collezione e Pass Battaglia "Luna di Sangue"**: aggiunte skin, carte e
+  collezionabili Norvaliss (il catalogo cresce; il Profilo del Creatore li ha già
+  tutti, compresi quelli futuri).
+- `public/` sostituita con la build v37 dello spazio online (bundle
+  `index-9302hhq8.js`, 2D, senza THREE); `server/engine.ts` e
+  `server/collectibles.ts` aggiornati e `server/engine.mjs` (68,26 KB) e
+  `server/collectibles.mjs` ricompilati; `server.mjs` aggiornato per Norvaliss
+  online: `createRoom` accetta `norvaliss` come fazione e come
+  `opponentFaction`, nuove azioni `paralyze` (Stretta paralizzante) e
+  `propulsori`, cosmetici di stanza per tutte e quattro le fazioni.
+  `render.yaml` invariato.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel
+  codice né nel repo): dashboard del servizio → Environment → Add Environment
+  Variable, nome `CREATOR_CODE`, valore un codice lungo a scelta (minimo 8
+  caratteri), poi Save e redeploy. Senza di esso il Profilo del Creatore non si
+  può rivendicare sul sito live.
+
 Aggiornamento 25 dicembre 2026, ore 22:53 CET — build più recente dello
 spazio: partita centrata a tutta finestra senza scroll di pagina (scacchiera
 e pannello laterale interi, su PC e mobile), menù principale alleggerito

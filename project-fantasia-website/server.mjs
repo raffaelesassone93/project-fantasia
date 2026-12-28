@@ -111,6 +111,7 @@ function view(room, token, ok = true, error = null) {
     oscuri: { ...DEFAULT_EQUIPPED },
     bestie: { ...DEFAULT_EQUIPPED },
     trono: { ...DEFAULT_EQUIPPED },
+    norvaliss: { ...DEFAULT_EQUIPPED },
   };
   cosmetics[room.hostFaction] = room.hostCosmetics || { ...DEFAULT_EQUIPPED };
   cosmetics[guestFactionOf(room)] = room.guestCosmetics || { ...DEFAULT_EQUIPPED };
@@ -369,7 +370,7 @@ function checkName(name) {
 }
 
 function checkFaction(faction) {
-  if (faction !== "oscuri" && faction !== "bestie" && faction !== "trono") fail("Fazione non valida.");
+  if (faction !== "oscuri" && faction !== "bestie" && faction !== "trono" && faction !== "norvaliss") fail("Fazione non valida.");
   return faction;
 }
 
@@ -442,6 +443,11 @@ function validateGameAction(action) {
     case "kingPower":
       if (!intId(action.targetId)) fail("Potere del Re non valido.");
       return { type: "kingPower", targetId: action.targetId };
+    case "paralyze":
+      if (!intId(action.forgiatoId) || !intId(action.targetId)) fail("Stretta paralizzante non valida.");
+      return { type: "paralyze", forgiatoId: action.forgiatoId, targetId: action.targetId };
+    case "propulsori":
+      return { type: "propulsori" };
     default:
       fail("Azione di gioco sconosciuta.");
   }
@@ -459,7 +465,7 @@ const Actions = {
     // o è uguale alla sua, vale il default del server originale.
     const opponentFaction =
       args?.opponentFaction && args.opponentFaction !== faction &&
-      (args.opponentFaction === "oscuri" || args.opponentFaction === "bestie" || args.opponentFaction === "trono")
+      (args.opponentFaction === "oscuri" || args.opponentFaction === "bestie" || args.opponentFaction === "trono" || args.opponentFaction === "norvaliss")
         ? args.opponentFaction
         : faction === "oscuri" ? "bestie" : "oscuri";
     const timerOn = args?.timerOn === true;
@@ -513,6 +519,7 @@ const Actions = {
           oscuri: { ...DEFAULT_EQUIPPED },
           bestie: { ...DEFAULT_EQUIPPED },
           trono: { ...DEFAULT_EQUIPPED },
+          norvaliss: { ...DEFAULT_EQUIPPED },
         },
         emote: { seq: 0, by: null, text: null },
         token: null,
@@ -553,6 +560,7 @@ const Actions = {
           oscuri: { ...DEFAULT_EQUIPPED },
           bestie: { ...DEFAULT_EQUIPPED },
           trono: { ...DEFAULT_EQUIPPED },
+          norvaliss: { ...DEFAULT_EQUIPPED },
         },
         emote: { seq: 0, by: null, text: null },
       };
@@ -581,6 +589,7 @@ const Actions = {
           oscuri: { ...DEFAULT_EQUIPPED },
           bestie: { ...DEFAULT_EQUIPPED },
           trono: { ...DEFAULT_EQUIPPED },
+          norvaliss: { ...DEFAULT_EQUIPPED },
         },
         emote: { seq: 0, by: null, text: null },
       };
@@ -739,6 +748,7 @@ const Actions = {
           oscuri: { ...DEFAULT_EQUIPPED },
           bestie: { ...DEFAULT_EQUIPPED },
           trono: { ...DEFAULT_EQUIPPED },
+          norvaliss: { ...DEFAULT_EQUIPPED },
         },
         emote: { seq: 0, by: null, text: null },
       };

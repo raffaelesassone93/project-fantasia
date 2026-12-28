@@ -3,8 +3,8 @@
 // (evidenziazioni, modalità stesso schermo, tutorial).
 // Port fedele dell'implementazione originale (regolamento di Raffo, v1).
 
-export type Faction = "oscuri" | "bestie" | "trono";
-export const ALL_FACTIONS: Faction[] = ["oscuri", "bestie", "trono"];
+export type Faction = "oscuri" | "bestie" | "trono" | "norvaliss";
+export const ALL_FACTIONS: Faction[] = ["oscuri", "bestie", "trono", "norvaliss"];
 export type PieceType = "pawn" | "rook" | "knight" | "bishop" | "queen" | "king";
 export type Phase = "setup-roll" | "setup-mirror" | "move" | "action" | "over" | "tutorial";
 
@@ -66,6 +66,20 @@ export const DEFS: Record<Faction, Record<PieceType, PieceDef>> = {
     king: { name: "Signore di Sanguesogno", hp: 10, atk: "Arma di Sanguesogno", dice: [2, 6], range: "In mischia: un avversario intorno a sé",
       ability: "<b>Potere del Re — Grido antico</b> (una sola volta): il Re sacrifica <b>2 PF</b> e <b>marchia</b> un alleato che non sia un'Anima inafferrabile né il Re. Quando la <b>creatura marchiata</b> sta per morire per un danno mortale, puoi <b>sacrificare un'altra pedina alleata</b> diversa da lei e che non sia un'Anima inafferrabile: la pedina scelta cade e la marchiata resta in vita a <b>1 PF</b>. La scelta è tua, al momento del colpo." },
   },
+  norvaliss: {
+    pawn: { name: "Sentinella", hp: 5, atk: "QuadraX", dice: [3, 2], range: "In mischia: diagonale in avanti, come gli altri pedoni",
+      ability: "Nessuna abilità. Se raggiunge l'altro lato della scacchiera, la fazione ottiene +1 danni a ogni attacco (cumulabile)." },
+    rook: { name: "Cap titan", hp: 6, atk: "Colpo fratturante", dice: [1, 8], range: "A distanza: sulla sua verticale o orizzontale, a qualsiasi distanza, non perfora",
+      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il prossimo round <b>non può muoversi</b> a causa dello sparo potente (può però attaccare di nuovo)." },
+    knight: { name: "Mecha pegasus", hp: 6, atk: "Colpo ionico", dice: [2, 4], range: "In mischia: un avversario intorno a sé, in ogni direzione",
+      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima e/o dopo l'attacco</b>, con il normale movimento a L del Cavallo." },
+    bishop: { name: "FORGIATO", hp: 6, atk: "Canto della lama", dice: [2, 4], range: "In mischia: in diagonale, come gli altri alfieri",
+      ability: "<b>Attiva — Stretta paralizzante:</b> in mischia in diagonale può paralizzare per un turno l'avversario che tocca; può bersagliare un nuovo target ogni suo turno. Se usa la stretta su un bersaglio, può attaccare un altro sull'altra diagonale o lo stesso paralizzato." },
+    queen: { name: "Regina Cremisi", hp: 6, atk: "Sferzata divina", dice: [2, 4], range: "In mischia: un avversario intorno a sé, in qualsiasi direzione",
+      ability: "<b>Passiva — Talismano resiliente:</b> non può essere affetta da condizioni speciali (paralisi, immobilizzato, bruciato ecc.): può solo subire danni da attacchi normali." },
+    king: { name: "Re assolutista", hp: 10, atk: "Infliggi ferite gravi", dice: [2, 6], range: "In mischia: un avversario intorno a sé, come gli altri re",
+      ability: "<b>Potere del Re</b> (una sola volta per partita): sacrifica <b>2 PF</b> per dare <b>3 PF</b> a un alleato qualsiasi (non a se stesso)." },
+  },
 };
 
 export interface MirrorOption { key: string; label: string; desc: string }
@@ -84,8 +98,9 @@ export const FACTION: Record<Faction, {
   oscuri: { label: "Oscuri", short: "Oscuri", icon: "🌑", cls: "o", tagline: "Guardiani del Cristallo · scudi e Freccia magica" },
   bestie: { label: "Bestie del Caos", short: "Bestie", icon: "🔥", cls: "b", tagline: "Invasori dal varco · Specchio e fuoco" },
   trono: { label: "Trono di Sangue e Sogni", short: "Trono", icon: "🩸", cls: "t", tagline: "Fate malvagie Unseelie · inganni, fiamme e sogni" },
+  norvaliss: { label: "Norvaliss", short: "Norvaliss", icon: "⚙️", cls: "n", tagline: "Impero magitecnico · circuiti, ingranaggi e Colpo fratturante" },
 };
-/** Avversario nella partita in corso (le fazioni sono tre, i lati due). */
+/** Avversario nella partita in corso (le fazioni sono quattro, i lati due). */
 export function opponentOf(S: GameState, f: Faction): Faction {
   return S.sides[0] === f ? S.sides[1] : S.sides[0];
 }
@@ -107,6 +122,10 @@ export interface Piece {
   /** Appena sganciata dalla presa in questo turno: non può attaccare fino al turno successivo. */
   escapedGrab: boolean;
   shieldBy: number | null; shieldTarget: number | null;
+  /** Cap titan: in ricarica dopo il Colpo fratturante, questo round non si muove. */
+  noMove: boolean;
+  /** Cap titan: ha attaccato, al prossimo suo turno sarà in ricarica. */
+  noMoveNext: boolean;
   bonusDmg: number; crowned: boolean; label: string;
 }
 
@@ -152,6 +171,12 @@ export interface GameState {
   /** Ronan ha già usato Incendio in questo turno: se lo ha usato prima
    *  di muoversi, il movimento del turno è consumato (niente mossa dopo). */
   incendioUsedId: number | null;
+  /** FORGIATO che hanno già usato la Stretta paralizzante in questo turno. */
+  forgiatoUsed: Record<string, boolean>;
+  /** Mecha pegasus che ha attaccato: può muoversi ancora coi Propulsori. */
+  propulsoriId: number | null;
+  /** Il movimento extra dei Propulsori è in corso (solo lui può muoversi). */
+  propulsoriActive: boolean;
   /** Simulazioni IA: il sacrificio si decide da solo, senza prompt. */
   autoSacrifice?: boolean;
   pawnBonus: Record<Faction, number>;
@@ -166,7 +191,7 @@ export interface GameState {
 }
 
 export function emptyNames(): Record<Faction, string> {
-  return { oscuri: "", bestie: "", trono: "" };
+  return { oscuri: "", bestie: "", trono: "", norvaliss: "" };
 }
 
 export function freshState(
@@ -180,10 +205,11 @@ export function freshState(
     names: { ...emptyNames(), ...names }, timerOn, deadline: null,
     movedId: null, castleIds: null, attackerId: null, attacked: false,
     guardiaUsed: {},
-    kingPowerUsed: { oscuri: false, bestie: false, trono: false },
+    kingPowerUsed: { oscuri: false, bestie: false, trono: false, norvaliss: false },
     linkAllyId: null, markedId: null, pendingSacrifices: [],
     pendingEndTurn: false, incendioUsedId: null,
-    pawnBonus: { oscuri: 0, bestie: 0, trono: 0 }, lastMove: null, winner: null,
+    forgiatoUsed: {}, propulsoriId: null, propulsoriActive: false,
+    pawnBonus: { oscuri: 0, bestie: 0, trono: 0, norvaliss: 0 }, lastMove: null, winner: null,
     abilitiesUsedThisTurn: false, roll: null, log: [], undo: null, lastEvent: null, seq: 0,
   };
   setupPieces(S);
@@ -198,17 +224,20 @@ export function normalizeState(S: GameState): GameState {
   }
   S.names = { ...emptyNames(), ...S.names };
   S.kingPowerUsed = Object.assign(
-    { oscuri: false, bestie: false, trono: false },
+    { oscuri: false, bestie: false, trono: false, norvaliss: false },
     S.kingPowerUsed as Partial<Record<Faction, boolean>>,
   );
   S.pawnBonus = Object.assign(
-    { oscuri: 0, bestie: 0, trono: 0 },
+    { oscuri: 0, bestie: 0, trono: 0, norvaliss: 0 },
     S.pawnBonus as Partial<Record<Faction, number>>,
   );
   S.markedId = S.markedId ?? null;
   S.pendingSacrifices = S.pendingSacrifices ?? [];
   S.pendingEndTurn = S.pendingEndTurn ?? false;
   S.incendioUsedId = S.incendioUsedId ?? null;
+  S.forgiatoUsed = S.forgiatoUsed ?? {};
+  S.propulsoriId = S.propulsoriId ?? null;
+  S.propulsoriActive = S.propulsoriActive ?? false;
   // Stanze salvate con la vecchia regola (Incendio prima del movimento
   // e poi mossa di Ronan): ora attaccare prima consuma il movimento,
   // quindi la partita in corso passa subito alla fase azione.
@@ -220,6 +249,8 @@ export function normalizeState(S: GameState): GameState {
   S.pieces.forEach((p) => {
     p.trappedBy = p.trappedBy ?? (p.trapped ? "Freccia magica" : null);
     p.burned = p.burned ?? false;
+    p.noMove = p.noMove ?? false;
+    p.noMoveNext = p.noMoveNext ?? false;
   });
   return S;
 }
@@ -243,6 +274,7 @@ export function mkPiece(S: GameState, id: number, f: Faction, t: PieceType, r: n
     id, faction: f, type: t, r, c, hp: d.hp, maxHp: d.hp, alive: true, moved: false, variant,
     trapped: false, trappedBy: null, burned: false,
     grabbedBy: null, grabbing: null, escapedGrab: false, shieldBy: null, shieldTarget: null,
+    noMove: false, noMoveNext: false,
     bonusDmg: 0, crowned: false, label: d.name,
   };
 }
@@ -286,6 +318,12 @@ export function isImmune(S: GameState, p: Piece): string | null {
   if (p.faction === "bestie" && p.type === "rook" && S.mirror === "queen" && allMostriAlive(S)) return "immunità copiata dalla Signora dei mostri";
   return null;
 }
+/** Talismano resiliente: la Regina Cremisi non può essere affetta da
+ *  condizioni speciali (paralisi, immobilizzato, bruciato, intrappolato,
+ *  afferrato): può solo subire danni da attacchi normali. */
+export function conditionImmune(p: Piece): boolean {
+  return p.faction === "norvaliss" && p.type === "queen";
+}
 function refreshShields(S: GameState): void {
   alivePieces(S, "oscuri").filter((p) => p.type === "bishop" && p.shieldTarget !== null).forEach((g) => {
     const t = piece(S, g.shieldTarget as number);
@@ -305,7 +343,7 @@ export interface Move {
   swapId?: number;
 }
 export function movesFor(S: GameState, p: Piece): Move[] {
-  if (!p.alive || p.trapped) return [];
+  if (!p.alive || p.trapped || p.noMove) return [];
   let res: Move[] = [];
   const dir = directionOf(S, p.faction);
   const empty = (r: number, c: number) => inB(r, c) && at(S, r, c).length === 0;
@@ -345,7 +383,7 @@ export function movesFor(S: GameState, p: Piece): Move[] {
     if (!p.moved && p.c === 4) {
       [[7, 6, 5], [0, 2, 3]].forEach((cfg) => {
         const rookCol = cfg[0] as number, kingDest = cfg[1] as number, rookDest = cfg[2] as number;
-        const rooks = at(S, p.r, rookCol).filter((q) => q.faction === p.faction && q.type === "rook" && !q.moved);
+        const rooks = at(S, p.r, rookCol).filter((q) => q.faction === p.faction && q.type === "rook" && !q.moved && !q.noMove);
         if (!rooks.length) return;
         const lo = Math.min(p.c, rookCol) + 1, hi = Math.max(p.c, rookCol) - 1;
         let clear = true;
@@ -405,12 +443,13 @@ export function attackSpec(S: GameState, p: Piece, attackId = "primary"): Attack
   }
   let kind: string;
   if (p.type === "pawn") kind = "pawn-diag";
-  else if (p.type === "rook") kind = "orth-adj";
+  else if (p.type === "rook") kind = p.faction === "norvaliss" ? "orth-ranged" : "orth-adj";
   else if (p.type === "knight") {
     kind = p.faction === "oscuri" ? "knight-ranged"
-      : p.faction === "trono" ? "incendio" : "knight-grab";
+      : p.faction === "trono" ? "incendio"
+      : p.faction === "norvaliss" ? "around" : "knight-grab";
   } else if (p.type === "bishop") {
-    kind = p.faction === "oscuri" ? "diag-adj"
+    kind = p.faction === "oscuri" || p.faction === "norvaliss" ? "diag-adj"
       : p.faction === "trono" ? "diag-front-both" : "line-diag";
   } else kind = "around";
   return { dice: d.dice || null, fixed: d.fixed || null, kind, atkName: d.atk, attackId: "primary" };
@@ -534,6 +573,22 @@ export function attackOptions(S: GameState, p: Piece): AttackOption[] {
         [-1, 0], [1, 0], [0, -1], [0, 1],
         [-1, -1], [-1, 1], [1, -1], [1, 1],
       ];
+      dirs.forEach((d) => {
+        let r = p.r + d[0], c = p.c + d[1];
+        while (inB(r, c)) {
+          const occ = at(S, r, c);
+          if (occ.length) {
+            occ.filter((q) => q.faction !== p.faction).forEach(addPiece);
+            break;
+          }
+          r += d[0]; c += d[1];
+        }
+      });
+    } else if (spec.kind === "orth-ranged") {
+      // Colpo fratturante del Cap titan: a qualsiasi distanza sulla
+      // verticale o orizzontale, ma non perfora — colpisce la prima
+      // pedina in linea, e un alleato in linea blocca il tiro.
+      const dirs: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       dirs.forEach((d) => {
         let r = p.r + d[0], c = p.c + d[1];
         while (inB(r, c)) {
@@ -808,6 +863,7 @@ export function badges(S: GameState, p: Piece): string[] {
   if (S.linkAllyId === p.id || (p.faction === "bestie" && p.type === "king" && S.linkAllyId !== null)) b.push("🔗");
   if (S.markedId === p.id) b.push("🩸");
   if (p.burned) b.push("♨️");
+  if (p.noMove) b.push("🔋");
   if (p.crowned) b.push("👑");
   return b;
 }
@@ -827,6 +883,8 @@ export type GameAction =
   | { type: "shield"; guardiaId: number; targetId: number }
   | { type: "shieldRemove"; guardiaId: number }
   | { type: "kingPower"; targetId: number }
+  | { type: "paralyze"; forgiatoId: number; targetId: number }
+  | { type: "propulsori" }
   | { type: "endTurn" }
   | { type: "timeout" }
   | { type: "resign" }
@@ -914,7 +972,8 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
      colpo, così ogni fazione suona diversa anche a occhi chiusi. */
   fx.sfx.push(
     "attack:" + attacker.faction + ":" + (
-      spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire"
+      spec.kind === "orth-ranged" ? "cannon"
+      : spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire"
       : spec.kind === "knight-ranged" || spec.kind === "trama" || spec.kind === "diag-front-both" ? "magic"
       : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab"
       : "slash"
@@ -966,16 +1025,26 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
       }
       if (!res.immune) {
         if (spec.kind === "knight-ranged" && target.alive) {
-          target.trapped = true; target.trappedBy = "Freccia magica";
-          fx.sfx.push("trap");
-          pushLog(S, "⛓️ <b>" + target.label + "</b> è intrappolato dalla Freccia magica: nel suo turno non potrà muoversi né attaccare.");
+          if (conditionImmune(target)) {
+            pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: la Freccia magica la ferisce ma non può intrappolarla.", "n");
+          } else {
+            target.trapped = true; target.trappedBy = "Freccia magica";
+            fx.sfx.push("trap");
+            pushLog(S, "⛓️ <b>" + target.label + "</b> è intrappolato dalla Freccia magica: nel suo turno non potrà muoversi né attaccare.");
+          }
         }
         if (spec.kind === "trama" && target.alive) {
-          target.trapped = true; target.trappedBy = "Trama ipnotica";
-          fx.sfx.push("trap");
-          pushLog(S, "🩸🌀 <b>" + target.label + "</b> è immobilizzato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
+          if (conditionImmune(target)) {
+            pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: la Trama ipnotica la ferisce ma non può immobilizzarla.", "n");
+          } else {
+            target.trapped = true; target.trappedBy = "Trama ipnotica";
+            fx.sfx.push("trap");
+            pushLog(S, "🩸🌀 <b>" + target.label + "</b> è immobilizzato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
+          }
         }
-        if (spec.kind === "knight-grab" || spec.kind === "grab-orth") {
+        if ((spec.kind === "knight-grab" || spec.kind === "grab-orth") && target.alive && conditionImmune(target)) {
+          pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: subisce i danni ma non può essere afferrata.", "n");
+        } else if (spec.kind === "knight-grab" || spec.kind === "grab-orth") {
           if (attacker.grabbing !== null && attacker.grabbing !== target.id) {
             const old = piece(S, attacker.grabbing);
             if (old && old.grabbedBy === attacker.id) old.grabbedBy = null;
@@ -995,6 +1064,13 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
     }
   }
   S.attacked = true;
+  if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "rook") {
+    attacker.noMoveNext = true;
+    pushLog(S, "🔋 Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il prossimo round non potrà muoversi (potrà però attaccare di nuovo).", "n");
+  }
+  if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "knight" && !attacker.trapped) {
+    S.propulsoriId = attacker.id;
+  }
   refreshShields(S);
   return {
     faces, sides, fixed: !!spec.fixed,
@@ -1033,6 +1109,16 @@ function endTurn(S: GameState, auto: boolean, fx: Fx): void {
   S.phase = "move"; S.movedId = null; S.castleIds = null; S.attackerId = null; S.attacked = false;
   S.guardiaUsed = {}; S.abilitiesUsedThisTurn = false; S.undo = null;
   S.incendioUsedId = null; S.pendingEndTurn = false;
+  S.forgiatoUsed = {}; S.propulsoriId = null; S.propulsoriActive = false;
+  // Ricarica del Cap titan: chi ha sparato nel suo turno scorso in
+  // questo round non si muove (ma può attaccare, e restare fermo anche dopo).
+  alivePieces(S, S.turn).forEach((p) => {
+    p.noMove = !!p.noMoveNext;
+    p.noMoveNext = false;
+    if (p.noMove) {
+      pushLog(S, "🔋 <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo round non può muoversi.", "n");
+    }
+  });
   refreshShields(S);
   pushLog(S, "— Turno di <b>" + logName(S, S.turn) + "</b> (" + FACTION[S.turn].label + "), round " + S.round + " —", "sys");
   fx.sfx.push("turn:" + S.turn);
@@ -1075,7 +1161,7 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       if (S.phase !== "setup-roll") return fail("Il dado iniziale è già stato tirato.");
       const [top, bottom] = S.sides;
       const a = rollDie(6), b = rollDie(6);
-      S.roll = { oscuri: 0, bestie: 0, trono: 0 };
+      S.roll = { oscuri: 0, bestie: 0, trono: 0, norvaliss: 0 };
       S.roll[top] = a; S.roll[bottom] = b;
       fx.sfx.push("dice", "dice-land");
       if (a === b) {
@@ -1119,13 +1205,30 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       if (!myTurn || S.phase !== "move") return fail("Non è il tuo momento di muoverti.");
       const p = piece(S, action.pieceId);
       if (!p || !p.alive || p.faction !== actor) return fail("Pedina non valida.");
+      if (S.propulsoriActive && p.id !== S.propulsoriId) {
+        return fail("Coi Propulsori può muoversi solo il Mecha pegasus che ha attaccato.");
+      }
       const m = movesFor(S, p).find((mv) => mv.r === action.r && mv.c === action.c);
       if (!m) return fail("Mossa non consentita per questa pedina.");
+      const wasPropulsori = S.propulsoriActive;
       doMove(S, p, m, fx);
+      if (wasPropulsori) {
+        S.propulsoriActive = false;
+        S.propulsoriId = null;
+        pushLog(S, "⚙️🚀 I <b>Propulsori</b> portano il Mecha pegasus in " + sqName(p.r, p.c) + " dopo l'attacco.", "n");
+      }
       break;
     }
     case "skipMove": {
       if (!myTurn || S.phase !== "move") return fail("Non puoi saltare il movimento ora.");
+      if (S.propulsoriActive) {
+        // Rinuncia al movimento extra dei Propulsori.
+        S.propulsoriActive = false;
+        S.propulsoriId = null;
+        S.phase = "action";
+        fx.sfx.push("click");
+        break;
+      }
       S.phase = "action";
       S.attackerId = S.incendioUsedId;
       fx.sfx.push("click");
@@ -1208,7 +1311,9 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       targets.forEach((t) => {
         if (!t.alive) return;
         const res = applyDamage(S, t, 2, "Incendio", fx);
-        if (!res.immune && t.alive) {
+        if (!res.immune && t.alive && conditionImmune(t)) {
+          pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + t.label + "</b>: le fiamme la feriscono ma non possono ustionarla.", "n");
+        } else if (!res.immune && t.alive) {
           t.burned = true;
           pushLog(S, `♨️ <b>${t.label}</b> è ustionato: subirà 1 danno all'inizio del turno successivo.`, "t");
         }
@@ -1303,6 +1408,7 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       if (actor === "bestie" && target.type === "king") return fail("Il legame va creato con un alleato, non col Re stesso.");
       if (actor === "trono" && target.type === "pawn") return fail("Il Grido antico non può marchiare un'Anima inafferrabile: scegli un'altra creatura.");
       if (actor === "trono" && target.type === "king") return fail("Il Grido antico marchia un alleato, non il Signore di Sanguesogno stesso.");
+      if (actor === "norvaliss" && target.type === "king") return fail("Il Re assolutista dona i PF a un alleato qualsiasi, non a se stesso.");
       S.kingPowerUsed[actor] = true; S.abilitiesUsedThisTurn = true;
       if (actor === "oscuri") {
         target.bonusDmg += 3;
@@ -1310,6 +1416,10 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       } else if (actor === "bestie") {
         S.linkAllyId = target.id;
         pushLog(S, "👑🔗 <b>" + target.label + "</b> è ora legato al Re agghiacciante: condivideranno i danni.", "b");
+      } else if (actor === "norvaliss") {
+        target.hp += 3;
+        pushLog(S, "👑⚙️ Il <b>Re assolutista</b> dona la sua essenza a <b>" + target.label + "</b>: +3 PF → " + target.hp + " PF.", "n");
+        fx.sfx.push("heal");
       } else {
         S.markedId = target.id;
         pushLog(S, `👑🩸 Un <b>grido antico</b> risuona: <b>${target.label}</b> è marchiato. Quando starà per morire, potrai sacrificare un'altra pedina alleata diversa da lei, che non sia un'Anima inafferrabile, per salvarla a 1 PF.`, "t");
@@ -1317,6 +1427,52 @@ export function applyGameAction(S: GameState, actor: Faction, action: GameAction
       fx.sfx.push("kingpower:" + actor);
       kingPaysCost(S, actor, fx);
       if (S.phase === "over") fx.sfx.push("win");
+      break;
+    }
+    case "paralyze": {
+      if (!myTurn) return fail("Non è il tuo turno.");
+      if (actor !== "norvaliss") return fail("Solo il FORGIATO usa la Stretta paralizzante.");
+      const forg = piece(S, action.forgiatoId);
+      const target = piece(S, action.targetId);
+      if (!forg || !forg.alive || forg.faction !== "norvaliss" || forg.type !== "bishop") return fail("FORGIATO non valido.");
+      if (forg.trapped) return fail("Il FORGIATO è bloccato: in questo turno non può agire.");
+      if (forg.grabbedBy !== null) return fail("Il FORGIATO è nella presa della Bestia rituale: non può usare la Stretta.");
+      if (S.forgiatoUsed[String(forg.id)]) return fail("Questo FORGIATO ha già usato la Stretta paralizzante in questo turno: può bersagliare un nuovo target ogni suo turno.");
+      if (!target || !target.alive || target.faction === actor) return fail("Bersaglio non valido.");
+      if (Math.abs(target.r - forg.r) !== 1 || Math.abs(target.c - forg.c) !== 1) {
+        return fail("La Stretta paralizzante tocca solo un avversario in mischia in diagonale.");
+      }
+      S.forgiatoUsed[String(forg.id)] = true;
+      S.abilitiesUsedThisTurn = true;
+      const imm = isImmune(S, target);
+      if (imm) {
+        pushLog(S, "✨ <b>" + target.label + "</b> è immune (" + imm + "): la Stretta paralizzante non la tocca.");
+        fx.sfx.push("immune");
+      } else if (conditionImmune(target)) {
+        pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: non può essere paralizzata.", "n");
+        fx.sfx.push("immune");
+      } else {
+        target.trapped = true;
+        target.trappedBy = "Stretta paralizzante";
+        pushLog(S, "⚙️⛓️ <b>Stretta paralizzante!</b> Il FORGIATO paralizza <b>" + target.label + "</b> per un turno: non potrà muoversi né attaccare. Il FORGIATO può ancora attaccare un altro sull'altra diagonale o lo stesso paralizzato.", "n");
+        fx.sfx.push("paralyze");
+      }
+      break;
+    }
+    case "propulsori": {
+      if (!myTurn || S.phase !== "action" || !S.attacked) return fail("I Propulsori si usano dopo l'attacco del Mecha pegasus.");
+      if (actor !== "norvaliss") return fail("Solo il Mecha pegasus ha i Propulsori.");
+      if (S.propulsoriActive) return fail("I Propulsori sono già attivi.");
+      const peg = S.propulsoriId !== null ? piece(S, S.propulsoriId) : undefined;
+      if (!peg || !peg.alive || peg.faction !== actor || peg.type !== "knight") {
+        return fail("Nessun Mecha pegasus può muoversi coi Propulsori ora.");
+      }
+      if (peg.trapped) return fail("Il Mecha pegasus è bloccato: niente Propulsori in questo turno.");
+      if (peg.grabbedBy !== null) return fail("Il Mecha pegasus è nella presa della Bestia rituale: niente Propulsori.");
+      S.propulsoriActive = true;
+      S.phase = "move";
+      pushLog(S, "⚙️🚀 <b>Propulsori!</b> Il Mecha pegasus può muoversi ancora dopo l'attacco, col normale salto a L.", "n");
+      fx.sfx.push("magic");
       break;
     }
     case "endTurn": {

@@ -7,7 +7,7 @@
 // esclusivi che si sbloccano solo battendo il computer in Eroica.
 
 export type CosmeticCategory =
-  | "skinOscuri" | "skinBestie" | "skinTrono" | "board" | "dice" | "effect"
+  | "skinOscuri" | "skinBestie" | "skinTrono" | "skinNorvaliss" | "board" | "dice" | "effect"
   | "relic" | "title" | "frame" | "emote" | "portrait" | "banner" | "aura"
   | "cardback" | "victory" | "music";
 
@@ -35,7 +35,7 @@ export interface CosmeticItem {
   accent?: string;
   accent2?: string;
   /** artwork usato dai ritratti profilo */
-  artFaction?: "oscuri" | "bestie" | "trono";
+  artFaction?: "oscuri" | "bestie" | "trono" | "norvaliss";
   artType?: "pawn" | "rook" | "knight" | "bishop" | "queen" | "king";
 }
 
@@ -100,6 +100,7 @@ export const CATEGORY_LABEL: Record<CosmeticCategory, string> = {
   skinOscuri: "Skin Oscuri",
   skinBestie: "Skin Bestie del Caos",
   skinTrono: "Skin Trono di Sangue e Sogni",
+  skinNorvaliss: "Skin Norvaliss",
   board: "Campo di battaglia",
   dice: "Dadi",
   effect: "Effetti di battaglia",
@@ -148,6 +149,15 @@ export const CATALOG: CosmeticItem[] = [
     { filter: "hue-rotate(-24deg) saturate(1.75) brightness(.98) contrast(1.14)" }),
   it("skinTrono", "abisso-fata", "Abisso della Fata", "Viola abissale e luce psichica della Fata degli abissi.", "🌀", "leggendaria", { kind: "level", n: 16 },
     { filter: "brightness(.86) saturate(1.45) hue-rotate(46deg) contrast(1.2)" }),
+
+  /* ---- Skin Norvaliss ---- */
+  it("skinNorvaliss", "classica", "Norvaliss classica", "Gli artwork originali dell'Impero magitecnico: acciaio, ottone e circuiti ciano.", "⚙️", "comune", { kind: "free" }),
+  it("skinNorvaliss", "circuiti", "Circuiti Vivi", "I circuiti ciano pulsano più forte sulle armature magitecniche.", "🔌", "rara", { kind: "level", n: 6 },
+    { filter: "brightness(1.16) saturate(1.5) hue-rotate(14deg) contrast(1.08)" }),
+  it("skinNorvaliss", "cremisi", "Cremisi Imperiale", "Rosso cremisi e oro antico, i colori della Regina Cremisi.", "♦️", "epica", { kind: "level", n: 11 },
+    { filter: "hue-rotate(-52deg) saturate(1.8) brightness(1.02) contrast(1.14)" }),
+  it("skinNorvaliss", "archivio", "Archivio Centrale", "Luce fredda da sala macchine: Norvaliss come la vede l'Archivio.", "🗄️", "leggendaria", { kind: "level", n: 17 },
+    { filter: "brightness(1.22) saturate(.62) hue-rotate(28deg) contrast(1.16)" }),
 
   /* ---- Campo ---- */
   it("board", "torre", "Luna di Sangue", "Castello gotico sotto la luna piena: marmo nero e oro lucido, rose rosse, torce e nebbia. L'ambiente cambia con la fazione di turno.", "🌹", "comune", { kind: "free" }),
@@ -200,6 +210,8 @@ export const CATALOG: CosmeticItem[] = [
   it("frame", "luna", "Cornice lunare", "Argento lunare con falce e stelle.", "🌙", "epica", { kind: "level", n: 13 }),
   it("frame", "trono", "Cornice del Trono", "Bronzo antico e sangue, come l'armatura delle fate Unseelie.", "🩸", "epica", { kind: "level", n: 17 }),
   it("frame", "cristallo", "Cornice di Cristallo", "Schegge viola intorno al ritratto.", "💎", "leggendaria", { kind: "level", n: 19 }),
+  it("frame", "norvaliss", "Cornice Magitecnica", "Acciaio, ottone e circuiti ciano intorno al ritratto.", "⚙️", "epica", { kind: "level", n: 18 },
+    { accent: "#4fd8c8", accent2: "#06231f" }),
 
   /* ---- Frasi ed emote ---- */
   it("emote", "classiche", "Frasi classiche", "Le frasi di base da lanciare in partita.", "💬", "comune", { kind: "free" },
@@ -208,6 +220,8 @@ export const CATALOG: CosmeticItem[] = [
     { phrases: ["🌑 «Lo custodisco da millenni…»", "🔥 «Le Bestie sono arrivate!»", "☾ «Non lascerò che ce lo strappino!»", "😈 «Vengano pure!»", "🌀 «Dormi… la trama è già tessuta.»"] }),
   it("emote", "trono", "Voci del Trono", "Le frasi delle fate malvagie Unseelie.", "🩸", "epica", { kind: "level", n: 12 },
     { phrases: ["🩸 «Il Trono di Sangue e Sogni non perdona.»", "🌙 «Dormi… e non svegliarti.»", "🎭 «Inganno finale!»", "🔥 «Ronan, incendia la L!»"] }),
+  it("emote", "norvaliss", "Voci di Norvaliss", "Le frasi dell'Impero magitecnico e del suo Archivio Centrale.", "⚙️", "epica", { kind: "level", n: 12 },
+    { phrases: ["⚙️ «Non serve distruggere ciò che si può riscrivere.»", "🗄️ «La realtà è una riga di codice. E noi siamo il linguaggio.»", "🔋 «L'Archivio ha calcolato tutto.»", "♦️ «Ora.»"] }),
   it("emote", "leggendarie", "Frasi leggendarie", "Per chiudere le partite con stile.", "🏆", "leggendaria", { kind: "level", n: 18 },
     { phrases: ["♾️ «Fantàsia è mia.»", "💎 «Il Cristallo ha scelto.»", "⚔️ «Per tutto ciò che ci hanno tolto… finiscilo!»", "👑 «Inginocchiati.»"] }),
 
@@ -224,6 +238,10 @@ export const CATALOG: CosmeticItem[] = [
     { filter: "brightness(1.3) saturate(.58) hue-rotate(12deg) contrast(1.1)", accent: "#fde68a", accent2: "#581c87" }),
   it("skinTrono", "corte-eterna", "Corte Eterna", "Oro antico e sangue luminoso per la corte che non dorme mai.", "⚜️", "leggendaria", { kind: "level", n: 29 },
     { filter: "brightness(1.14) saturate(1.9) hue-rotate(-16deg) contrast(1.18)", accent: "#fbbf24", accent2: "#500724" }),
+  it("skinNorvaliss", "forgia", "Forgia Imperiale", "Acciaio incandescente e circuiti in sovraccarico.", "🏭", "epica", { kind: "level", n: 24 },
+    { filter: "brightness(1.1) saturate(1.85) hue-rotate(-30deg) contrast(1.2)", accent: "#fb923c", accent2: "#06231f" }),
+  it("skinNorvaliss", "ingranaggio-divino", "Ingranaggio Divino", "Oro, cremisi e luce ciano: la macchina perfetta di Norvaliss.", "⚙️", "leggendaria", { kind: "level", n: 30 },
+    { filter: "brightness(1.2) saturate(1.9) hue-rotate(-8deg) contrast(1.22)", accent: "#4fd8c8", accent2: "#3d0a18" }),
 
   it("board", "biblioteca", "Biblioteca degli Antichi", "Pergamena, inchiostro viola e legno scuro tra gli scaffali del Cristallo.", "📚", "epica", { kind: "level", n: 21 },
     { accent: "#e7d8b7", accent2: "#3b2f2f" }),
@@ -280,6 +298,8 @@ export const CATALOG: CosmeticItem[] = [
     { artFaction: "bestie", artType: "queen", accent: "#ffab6b", accent2: "#431407" }),
   it("portrait", "fata-abissi", "Fata degli abissi", "La Regina del Trono, tra sogni e trama ipnotica.", "🌀", "rara", { kind: "level", n: 5 },
     { artFaction: "trono", artType: "queen", accent: "#ff8fab", accent2: "#500724" }),
+  it("portrait", "regina-cremisi", "Regina Cremisi", "La Regina di Norvaliss, col Talismano resiliente, come tuo ritratto.", "♦️", "rara", { kind: "level", n: 7 },
+    { artFaction: "norvaliss", artType: "queen", accent: "#4fd8c8", accent2: "#3d0a18" }),
   it("portrait", "re-oscuro", "Re oscuro", "Otto vittorie per portare il volto del Re oscuro.", "👑", "epica", { kind: "wins", n: 8 },
     { artFaction: "oscuri", artType: "king", accent: "#c4b5fd", accent2: "#1e1b4b" }),
   it("portrait", "re-agghiacciante", "Re agghiacciante", "Otto vittorie, in Normale o con amici, per il Re delle Bestie.", "❄️", "epica", { kind: "wins", n: 8 },
@@ -298,6 +318,8 @@ export const CATALOG: CosmeticItem[] = [
     { accent: "#fb923c", accent2: "#431407" }),
   it("banner", "trono", "Stendardo del Trono", "Bronzo, sangue e sogni della corte Unseelie.", "🩸", "epica", { kind: "level", n: 12 },
     { accent: "#fbbf24", accent2: "#500724" }),
+  it("banner", "norvaliss", "Stendardo di Norvaliss", "Ingranaggi d'ottone e circuiti ciano dell'Impero magitecnico.", "⚙️", "epica", { kind: "level", n: 12 },
+    { accent: "#4fd8c8", accent2: "#06231f" }),
   it("banner", "cristallo", "Stendardo del Cristallo", "La scheggia arcana ricamata in oro e ametista.", "💎", "epica", { kind: "level", n: 22 },
     { accent: "#c4b5fd", accent2: "#312e81" }),
   it("banner", "eclissi", "Stendardo dell'Eclissi", "Sole nero e corona rossa: livello 30.", "🌑", "leggendaria", { kind: "level", n: 30 },
@@ -311,6 +333,8 @@ export const CATALOG: CosmeticItem[] = [
     { accent: "#fb923c", accent2: "#7c2d12" }),
   it("aura", "sogni", "Aura dei Sogni", "Polvere rosa e azzurra del Trono sotto le pedine.", "🌙", "epica", { kind: "level", n: 13 },
     { accent: "#ff8fab", accent2: "#500724" }),
+  it("aura", "circuiti", "Aura di Circuiti", "Circuiti ciano si accendono sotto ogni tua pedina.", "🔌", "epica", { kind: "level", n: 14 },
+    { accent: "#4fd8c8", accent2: "#06231f" }),
   it("aura", "cristallo", "Aura del Cristallo", "Anelli ametista pulsano sotto le tue pedine.", "💎", "epica", { kind: "level", n: 23 },
     { accent: "#a78bfa", accent2: "#2e1065" }),
   it("aura", "vuoto", "Aura del Vuoto", "Oro e nero cosmico per le pedine più temute.", "🕳️", "leggendaria", { kind: "level", n: 29 },
@@ -325,6 +349,8 @@ export const CATALOG: CosmeticItem[] = [
     { accent: "#fb923c", accent2: "#2a0e04" }),
   it("cardback", "trono", "Retro di Sanguesogno", "Bronzo antico e sangue rappreso.", "🩸", "epica", { kind: "level", n: 15 },
     { accent: "#fbbf24", accent2: "#3d081a" }),
+  it("cardback", "norvaliss", "Retro Magitecnico", "Ingranaggi e circuiti ciano sul dorso delle carte.", "⚙️", "epica", { kind: "level", n: 15 },
+    { accent: "#4fd8c8", accent2: "#04150f" }),
   it("cardback", "cristallo", "Retro del Cristallo", "Schegge ametista e anelli d'oro.", "💎", "epica", { kind: "level", n: 24 },
     { accent: "#c4b5fd", accent2: "#241741" }),
   it("cardback", "primordiale", "Retro Primordiale", "Il dorso definitivo, livello 30.", "♾️", "leggendaria", { kind: "level", n: 30 },
@@ -338,6 +364,8 @@ export const CATALOG: CosmeticItem[] = [
     { accent: "#fb923c", accent2: "#431407" }),
   it("victory", "sogni", "Trionfo dei Sogni", "Sangue, sogni e polvere di fata.", "🌙", "epica", { kind: "level", n: 17 },
     { accent: "#ff8fab", accent2: "#500724" }),
+  it("victory", "norvaliss", "Trionfo Magitecnico", "Ingranaggi d'oro e circuiti ciano incoronano il vincitore.", "⚙️", "epica", { kind: "level", n: 17 },
+    { accent: "#4fd8c8", accent2: "#06231f" }),
   it("victory", "cristallo", "Trionfo del Cristallo", "La scheggia arcana esplode in luce ametista.", "💎", "epica", { kind: "level", n: 26 },
     { accent: "#c4b5fd", accent2: "#312e81" }),
   it("victory", "apocalisse", "Apocalisse di Fantàsia", "Eclissi, oro e vuoto: la vittoria definitiva.", "🌑", "leggendaria", { kind: "level", n: 30 },
@@ -351,6 +379,8 @@ export const CATALOG: CosmeticItem[] = [
     { accent: "#fb923c", accent2: "#431407" }),
   it("music", "corte", "Ambient della Corte", "Valzer onirico e campane stonate di Sanguesogno.", "🎭", "epica", { kind: "level", n: 18 },
     { accent: "#ff8fab", accent2: "#500724" }),
+  it("music", "archivio", "Ambient dell'Archivio", "Ingranaggi lontani, circuiti che respirano e campane di metallo.", "⚙️", "epica", { kind: "level", n: 19 },
+    { accent: "#4fd8c8", accent2: "#06231f" }),
   it("music", "cattedrale", "Ambient della Cattedrale", "Organo morbido, cori sintetizzati e vetrate sonore.", "⛪", "epica", { kind: "level", n: 25 },
     { accent: "#fde68a", accent2: "#3b2f2f" }),
   it("music", "vuoto", "Ambient del Vuoto", "Drone cosmico e arpa rarefatta oltre il varco.", "🕳️", "leggendaria", { kind: "level", n: 30 },
@@ -373,6 +403,8 @@ export const CATALOG: CosmeticItem[] = [
     { filter: "brightness(1.16) saturate(2.2) hue-rotate(-18deg) contrast(1.26)", accent: "#ff9f1c", accent2: "#450a0a" }),
   it("skinTrono", "eroica", "Fate Eroiche", "Bronzo incandescente, sangue luminoso e occhi azzurri da leggenda.", "⚔️", "eroica", { kind: "heroicWins", n: 3 },
     { filter: "brightness(1.2) saturate(2.05) hue-rotate(-12deg) contrast(1.22)", accent: "#ffe08a", accent2: "#500724" }),
+  it("skinNorvaliss", "eroica", "Norvaliss Eroica", "Acciaio, oro eroico e circuiti ciano in sovraccarico.", "⚔️", "eroica", { kind: "heroicWins", n: 3 },
+    { filter: "brightness(1.18) saturate(2.1) hue-rotate(-6deg) contrast(1.24)", accent: "#4fd8c8", accent2: "#3d0a18" }),
   it("board", "arena-eroica", "Arena Eroica", "Marmo nero, oro e cremisi: il campo di chi sfida l'Eroica.", "🏟️", "eroica", { kind: "heroicWins", n: 5 },
     { accent: "#f6d365", accent2: "#2b0a14" }),
   it("effect", "eroico", "Esplosione Eroica", "Le pedine cadute esplodono in spade di luce dorata.", "💥", "eroica", { kind: "heroicWins", n: 5 },
@@ -391,6 +423,8 @@ export const CATALOG: CosmeticItem[] = [
     { artFaction: "bestie", artType: "queen", filter: "brightness(1.2) saturate(2.1) hue-rotate(-16deg) contrast(1.2)", accent: "#ff9f1c", accent2: "#450a0a" }),
   it("portrait", "fata-eroica", "Fata Eroica degli Abissi", "Quindici vittorie Eroica: la corte Unseelie si inchina.", "👑", "eroica", { kind: "heroicWins", n: 15 },
     { artFaction: "trono", artType: "queen", filter: "brightness(1.22) saturate(2) hue-rotate(-10deg) contrast(1.18)", accent: "#ffe08a", accent2: "#500724" }),
+  it("portrait", "regina-cremisi-eroica", "Regina Cremisi Eroica", "Quindici vittorie Eroica: l'Impero magitecnico ti riconosce.", "👑", "eroica", { kind: "heroicWins", n: 15 },
+    { artFaction: "norvaliss", artType: "queen", filter: "brightness(1.2) saturate(2.05) hue-rotate(-8deg) contrast(1.2)", accent: "#4fd8c8", accent2: "#3d0a18" }),
   it("relic", "eroe-eterno", "Cristallo dell'Eroe Eterno", "Venti vittorie Eroica: il Cristallo brucia d'oro e cremisi.", "⚔️", "eroica", { kind: "heroicWins", n: 20 },
     { filter: "hue-rotate(126deg) saturate(2.35) brightness(1.28) contrast(1.2)", accent: "#ffd166", accent2: "#5f0f1d" }),
   it("title", "eroe-fantasia", "Eroe di Fantàsia", "Venti vittorie in Eroica: Fantàsia ti chiama eroe.", "🏆", "eroica", { kind: "heroicWins", n: 20 }),
@@ -408,7 +442,7 @@ export const CATALOG: CosmeticItem[] = [
 export type Equipped = Record<CosmeticCategory, string>;
 
 export const DEFAULT_EQUIPPED: Equipped = {
-  skinOscuri: "classica", skinBestie: "classica", skinTrono: "classica", board: "torre",
+  skinOscuri: "classica", skinBestie: "classica", skinTrono: "classica", skinNorvaliss: "classica", board: "torre",
   dice: "gotici", effect: "classico", relic: "fantasia",
   title: "novizio", frame: "argento", emote: "classiche",
   portrait: "regina-oscura", banner: "varco", aura: "nessuna",
@@ -506,7 +540,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   ach("mietitore", "Mietitore", "Abbatti 75 pedine nemiche.", "⚔️", { kind: "captures", n: 75 }, "Titolo Mietitore"),
   ach("cacciatore-re", "Cacciatore di Re", "Abbatti 150 pedine nemiche.", "🎯", { kind: "captures", n: 150 }, "Titolo Cacciatore di Re"),
   ach("prima-eroica", "Prima vittoria Eroica", "Batti il computer in Eroica per la prima volta.", "⚔️", { kind: "heroicWins", n: 1 }, "Titolo Sfida Eroica, Voci Eroiche e Stendardo Eroico"),
-  ach("sovrano-sogni", "Sovrano dei Sogni", "Batti il computer in Eroica 3 volte.", "🩸", { kind: "heroicWins", n: 3 }, "Titolo Sovrano dei Sogni e skin Eroiche delle tre fazioni"),
+  ach("sovrano-sogni", "Sovrano dei Sogni", "Batti il computer in Eroica 3 volte.", "🩸", { kind: "heroicWins", n: 3 }, "Titolo Sovrano dei Sogni e skin Eroiche delle quattro fazioni"),
   ach("incubo-computer", "Incubo Eroico del computer", "Batti il computer in Eroica 7 volte.", "⚔️", { kind: "heroicWins", n: 7 }, "Titolo Incubo Eroico, Cornice Eroica e Retro Eroico"),
   ach("temprato-inferno", "Temprato nell'inferno eroico", "Batti il computer in Eroica 10 volte.", "😈", { kind: "heroicWins", n: 10 }, "Cristallo Eroico Infernale, Trionfo Eroico e Ambient Eroico"),
   ach("eroe-fantasia", "Eroe di Fantàsia", "Batti il computer in Eroica 20 volte.", "🏆", { kind: "heroicWins", n: 20 }, "Cristallo dell'Eroe Eterno e titolo Eroe di Fantàsia"),
@@ -521,10 +555,10 @@ export function achievementDone(a: Achievement, s: ProfileStats): boolean {
   return cur >= goal;
 }
 
-/* ---- Carte collezionabili: 18 base + 12 speciali + 6 Eroiche ---- */
+/* ---- Carte collezionabili: 24 base + 16 speciali + 8 Eroiche ---- */
 export interface CardDef {
   key: string; // "oscuri-queen" oppure "oscuri-queen-luna"
-  faction: "oscuri" | "bestie" | "trono";
+  faction: "oscuri" | "bestie" | "trono" | "norvaliss";
   type: "pawn" | "rook" | "knight" | "bishop" | "queen" | "king";
   rarity: "comune" | "rara" | "epica" | "leggendaria" | "reliquia" | "eroica";
   weight: number;
@@ -541,7 +575,7 @@ const CARD_RARITY: Record<CardDef["type"], { rarity: CardDef["rarity"]; weight: 
   king: { rarity: "leggendaria", weight: 3 },
 };
 
-const BASE_CARDS: CardDef[] = (["oscuri", "bestie", "trono"] as const).flatMap((faction) =>
+const BASE_CARDS: CardDef[] = (["oscuri", "bestie", "trono", "norvaliss"] as const).flatMap((faction) =>
   (["pawn", "rook", "knight", "bishop", "queen", "king"] as const).map((type) => ({
     key: `${faction}-${type}`,
     faction,
@@ -553,7 +587,7 @@ const BASE_CARDS: CardDef[] = (["oscuri", "bestie", "trono"] as const).flatMap((
 
 /* Regine e Re in due edizioni da caccia: Luna di Sangue (leggendaria)
    e Cristallo Primordiale (reliquia, la più rara da pescare). */
-const SPECIAL_CARDS: CardDef[] = (["oscuri", "bestie", "trono"] as const).flatMap((faction) =>
+const SPECIAL_CARDS: CardDef[] = (["oscuri", "bestie", "trono", "norvaliss"] as const).flatMap((faction) =>
   (["queen", "king"] as const).flatMap((type) => [
     {
       key: `${faction}-${type}-luna`, faction, type,
@@ -570,7 +604,7 @@ const SPECIAL_CARDS: CardDef[] = (["oscuri", "bestie", "trono"] as const).flatMa
 
 /* Edizione Eroica di Re e Regine: si pesca solo vincendo in Eroica,
    mai in Normale o giocando con amici. */
-const HEROIC_CARDS: CardDef[] = (["oscuri", "bestie", "trono"] as const).flatMap((faction) =>
+const HEROIC_CARDS: CardDef[] = (["oscuri", "bestie", "trono", "norvaliss"] as const).flatMap((faction) =>
   (["queen", "king"] as const).map((type) => ({
     key: `${faction}-${type}-eroica`, faction, type,
     rarity: "eroica" as const, weight: type === "queen" ? 1.4 : 1,
