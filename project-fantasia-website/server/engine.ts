@@ -61,8 +61,8 @@ export const DEFS: Record<Faction, Record<PieceType, PieceDef>> = {
       ability: "<b>Attiva — Incendio:</b> se Ronan si muove, poi può attaccare con Incendio dalla nuova casella; se invece attacca prima di muoversi, in quel turno <b>non può più muoversi</b> (né lui né un'altra pedina). L'attacco non colpisce una sola pedina nel raggio d'azione: colpisce <b>tutte le pedine</b> che si trovano sulle 3 caselle della L scelta (2 passi nella direzione lunga, poi 1 di lato, arrivo compreso), alleate comprese: <b>2 danni</b> ciascuna e <b>1 danno da ustione</b> all'inizio del turno successivo, una sola volta." },
     bishop: { name: "Collezionista di voci", hp: 6, atk: "Voci spezzate", dice: [3, 3], range: "In mischia: una o entrambe le caselle diagonali davanti a sé",
       ability: "<b>Passiva:</b> un solo tiro colpisce il nemico su <b>una</b> casella diagonale frontale oppure, se entrambe sono occupate da nemici, <b>entrambi insieme</b> con gli stessi danni. Non servono due bersagli per attaccare." },
-    queen: { name: "Fata degli abissi", hp: 6, atk: "Raggio psichico", dice: [2, 4], range: "A distanza: prima pedina in linea di visuale, in linea retta o diagonale, senza oltrepassarla; oppure Trama ipnotica, stessa linea di visuale",
-      ability: "<b>Raggio psichico (2d4 a distanza):</b> colpisce la <b>prima pedina</b> in linea di visuale, in linea retta o diagonale, senza oltrepassarla. <b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>2 danni fissi</b> e la <b>immobilizza</b>, facendole perdere il turno successivo (non può muoversi né attaccare)." },
+    queen: { name: "Fata degli abissi", hp: 6, atk: "Raggio psichico", dice: [2, 4], range: "In mischia: un avversario intorno a sé, in ogni direzione; oppure Trama ipnotica a distanza, prima pedina in linea di visuale",
+      ability: "<b>Raggio psichico (2d4 in mischia):</b> colpisce un <b>avversario intorno a sé</b>, in ogni direzione. <b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>1 dado da 6</b> e la <b>congela</b>, facendole perdere il turno successivo (non può muoversi né attaccare)." },
     king: { name: "Signore di Sanguesogno", hp: 10, atk: "Arma di Sanguesogno", dice: [2, 6], range: "In mischia: un avversario intorno a sé",
       ability: "<b>Potere del Re — Grido antico</b> (una sola volta): il Re sacrifica <b>2 PF</b> e <b>marchia</b> un alleato che non sia un'Anima inafferrabile né il Re. Quando la <b>creatura marchiata</b> sta per morire per un danno mortale, puoi <b>sacrificare un'altra pedina alleata</b> diversa da lei e che non sia un'Anima inafferrabile: la pedina scelta cade e la marchiata resta in vita a <b>1 PF</b>. La scelta è tua, al momento del colpo." },
   },
@@ -346,8 +346,8 @@ export function isImmune(S: GameState, p: Piece): string | null {
   return null;
 }
 /** Talismano resiliente: la Regina Cremisi non può essere affetta da
- *  condizioni speciali (paralisi, immobilizzato, bruciato, intrappolato,
- *  afferrato): può solo subire danni da attacchi normali. */
+ *  condizioni speciali (paralisi, immobilizzato, congelato, bruciato,
+ *  intrappolato, afferrato): può solo subire danni da attacchi normali. */
 export function conditionImmune(p: Piece): boolean {
   return p.faction === "norvaliss" && p.type === "queen";
 }
@@ -466,7 +466,7 @@ export function attackSpec(S: GameState, p: Piece, attackId = "primary"): Attack
   }
   if (attackId === "trama") {
     if (!(p.faction === "trono" && p.type === "queen")) return null;
-    return { dice: null, fixed: 2, kind: "trama", atkName: "Trama ipnotica", attackId: "trama" };
+    return { dice: [1, 6], fixed: null, kind: "trama", atkName: "Trama ipnotica", attackId: "trama" };
   }
   let kind: string;
   if (p.faction === "trono" && p.type === "queen") kind = "psichico";
@@ -608,11 +608,14 @@ export function attackOptions(S: GameState, p: Piece): AttackOption[] {
           enemyAt(p.r + dr, p.c + dc).forEach((q) => addPiece(q, false, true));
         }
       }
-    } else if (spec.kind === "trama" || spec.kind === "psichico") {
-      // Raggio psichico (2d4) e Trama ipnotica: prima pedina in
-      // linea di visuale, retta o diagonale; non oltrepassano
-      // nessuno, alleati compresi come ostacolo (ma il bersaglio
-      // deve essere un nemico).
+    } else if (spec.kind === "psichico") {
+      // Raggio psichico (2d4 in mischia): un avversario intorno
+      // alla Fata, in ogni direzione.
+      adj([[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]);
+    } else if (spec.kind === "trama") {
+      // Trama ipnotica: prima pedina in linea di visuale, retta o
+      // diagonale; non oltrepassa nessuno, alleati compresi come
+      // ostacolo (ma il bersaglio deve essere un nemico).
       const dirs: [number, number][] = [
         [-1, 0], [1, 0], [0, -1], [0, 1],
         [-1, -1], [-1, 1], [1, -1], [1, 1],
@@ -1102,11 +1105,11 @@ function doAttack(S: GameState, attacker: Piece, opt: AttackOption, fx: Fx): Dic
         }
         if (spec.kind === "trama" && target.alive) {
           if (conditionImmune(target)) {
-            pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: la Trama ipnotica la ferisce ma non può immobilizzarla.", "n");
+            pushLog(S, "🧿 Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: la Trama ipnotica la ferisce ma non può congelarla.", "n");
           } else {
             target.trapped = true; target.trappedBy = "Trama ipnotica";
             fx.sfx.push("trap");
-            pushLog(S, "🩸🌀 <b>" + target.label + "</b> è immobilizzato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
+            pushLog(S, "❄️🌀 <b>" + target.label + "</b> è congelato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
           }
         }
         if (willGrab && target.alive && conditionImmune(target)) {

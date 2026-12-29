@@ -1,4 +1,4 @@
-// engine.ts
+// server/engine.ts
 var ALL_FACTIONS = ["oscuri", "bestie", "trono", "norvaliss"];
 var ROLE = {
   pawn: "Pedone",
@@ -149,8 +149,8 @@ var DEFS = {
       hp: 6,
       atk: "Raggio psichico",
       dice: [2, 4],
-      range: "A distanza: prima pedina in linea di visuale, in linea retta o diagonale, senza oltrepassarla; oppure Trama ipnotica, stessa linea di visuale",
-      ability: "<b>Raggio psichico (2d4 a distanza):</b> colpisce la <b>prima pedina</b> in linea di visuale, in linea retta o diagonale, senza oltrepassarla. <b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>2 danni fissi</b> e la <b>immobilizza</b>, facendole perdere il turno successivo (non può muoversi né attaccare)."
+      range: "In mischia: un avversario intorno a sé, in ogni direzione; oppure Trama ipnotica a distanza, prima pedina in linea di visuale",
+      ability: "<b>Raggio psichico (2d4 in mischia):</b> colpisce un <b>avversario intorno a sé</b>, in ogni direzione. <b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>1 dado da 6</b> e la <b>congela</b>, facendole perdere il turno successivo (non può muoversi né attaccare)."
     },
     king: {
       name: "Signore di Sanguesogno",
@@ -546,7 +546,7 @@ function attackSpec(S, p, attackId = "primary") {
   if (attackId === "trama") {
     if (!(p.faction === "trono" && p.type === "queen"))
       return null;
-    return { dice: null, fixed: 2, kind: "trama", atkName: "Trama ipnotica", attackId: "trama" };
+    return { dice: [1, 6], fixed: null, kind: "trama", atkName: "Trama ipnotica", attackId: "trama" };
   }
   let kind;
   if (p.faction === "trono" && p.type === "queen")
@@ -669,7 +669,9 @@ function attackOptions(S, p) {
             enemyAt(p.r + dr, p.c + dc).forEach((q) => addPiece(q, false, true));
           }
         }
-    } else if (spec.kind === "trama" || spec.kind === "psichico") {
+    } else if (spec.kind === "psichico") {
+      adj([[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]);
+    } else if (spec.kind === "trama") {
       const dirs = [
         [-1, 0],
         [1, 0],
@@ -1117,12 +1119,12 @@ function doAttack(S, attacker, opt, fx) {
         }
         if (spec.kind === "trama" && target.alive) {
           if (conditionImmune(target)) {
-            pushLog(S, "\uD83E\uDDFF Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: la Trama ipnotica la ferisce ma non può immobilizzarla.", "n");
+            pushLog(S, "\uD83E\uDDFF Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: la Trama ipnotica la ferisce ma non può congelarla.", "n");
           } else {
             target.trapped = true;
             target.trappedBy = "Trama ipnotica";
             fx.sfx.push("trap");
-            pushLog(S, "\uD83E\uDE78\uD83C\uDF00 <b>" + target.label + "</b> è immobilizzato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
+            pushLog(S, "❄️\uD83C\uDF00 <b>" + target.label + "</b> è congelato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
           }
         }
         if (willGrab && target.alive && conditionImmune(target)) {

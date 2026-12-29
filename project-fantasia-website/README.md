@@ -10,6 +10,13 @@ Versione del gioco inclusa: quella attuale dello spazio
 `project-fantasia-online` (voce Jaina con paura e aggressività, pulsante
 schermo intero, Bestia rituale corretta, manifesto PWA).
 
+Aggiornamento 29 dicembre 2026, ore 23:07 CET — Fata degli abissi rivista, interfaccia in partita alleggerita (v43)
+- **Fata degli abissi**: Raggio psichico ora **2d4 in mischia** (un avversario intorno a sé, in ogni direzione; prima era 2d4 a distanza in linea di visuale). **Trama ipnotica** ora fa **1 dado da 6** e **congela** il bersaglio, che perde il turno successivo (prima: 2 danni fissi + immobilizza). Il congelamento non vale contro il Talismano resiliente della Regina Cremisi, che subisce solo i danni.
+- **Interfaccia in partita**: **intestazione rimossa** in partita e **pannello azioni in basso compattato**, per dare più spazio alla scacchiera.
+- Regole, fazioni, testi e tutorial per il resto invariati: 4 fazioni giocabili (Oscuri, Bestie del Caos, Trono di Sangue e Sogni, Norvaliss), Primo Crepuscolo e Cittadella Fantasma "in arrivo".
+- `public/` sostituita con la nuova build v43 dello spazio online (bundle `index-1b2dy983.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (72,63 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
 Aggiornamento 26 dicembre 2026, ore 15:52 CET — atmosfera fantasy
 "Luna di Sangue": menù con castello gotico sotto la luna piena, petali
 di rosa che cadono e nebbia bassa, scacchiera lucida di marmo nero e
