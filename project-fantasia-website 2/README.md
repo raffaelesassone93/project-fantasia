@@ -28,6 +28,27 @@ dell'anima 3d2 in diagonale in avanti). Motore e collezionabili
 ricompilati dalle sorgenti dello spazio; `server.mjs` accetta e inoltra
 `sacrificeId` per la scelta `sacrificeChoice` online.
 
+Aggiornamento 28 dicembre 2026, ore 23:21 CET — correzioni Norvaliss di Raffaele
+- **Cap titan**: dopo il Colpo fratturante, nel turno successivo è in ricarica e **non può né muoversi né attaccare** (prima poteva attaccare di nuovo). Il blocco vale anche per l'arrocco, e l'IA non lo sceglie più come attaccante mentre è in ricarica.
+- **Mecha pegasus, Propulsori**: può muoversi **prima dell'attacco OPPURE dopo l'attacco, mai in entrambi i momenti** (niente doppio movimento). Se si è già mosso prima di attaccare, dopo l'attacco resta fermo e il pulsante Propulsori non compare; se attacca senza essersi mosso, il pulsante compare e il movimento extra resta possibile. L'IA segue la stessa regola.
+- Testi aggiornati ovunque (schede dei pezzi, regole, suggerimenti in partita, registri di gioco).
+- `public/` sostituita con la nuova build (bundle `index-hsrpbjcy.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (68,70 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
+Aggiornamento 29 dicembre 2026, ore 21:35 CET — nuove regole di bilanciamento (modello matematico v2)
+- **Re Oscuri, Potere del Re — Luna urlante**: ora costa **4 PF** (le altre fazioni pagano 2 PF) e dà +3 danni permanenti a un alleato o a se stesso; se il Re ha 4 PF o meno, il costo lo ucciderebbe.
+- **Bestia rituale**: può attaccare un avversario in una **casella adiacente** intorno a sé con 2d4 **senza afferrarlo** (solo danni, resta dov'è); la presa resta solo sull'ultima casella della L.
+- **Guardia nera**: Fendente potente ora **2d4** (prima 3d3).
+- **Cap titan**: Colpo fratturante ora **2d4** (prima 1d8), ricarica invariata (il turno dopo lo sparo non può né muoversi né attaccare).
+- **Mecha pegasus**: se attacca **prima di muoversi** (da fermo), il Colpo ionico fa **+1 danni**; Propulsori invariati (movimento prima OPPURE dopo l'attacco, mai entrambi).
+- **Grido antico (Trono)**: costo **2 PF**, la creatura marchiata si salva a **1 PF** sacrificando un'altra pedina alleata (diversa dalla marchiata, mai un'Anima inafferrabile).
+- **Fata degli abissi**: Raggio psichico ora **2d4 a distanza** (prima pedina in linea di visuale, retta o diagonale, senza oltrepassarla; prima era 1d6 in mischia); Trama ipnotica invariata (2 danni fissi + immobilizza).
+- **Signora dei mostri, protezione a scalini**: immortale finché **nessun** Mostro aberrante è morto; dopo il primo Aberrante caduto subisce sempre e solo **1 danno per colpo** finché non muore anche il secondo; da due caduti in poi danni normali. Vale anche per la Torre bestiale che la copia con lo Specchio del caos.
+- **Legame (Bestie)**: Potere del Re ora costa **2 PF** espliciti.
+- **Schede di valutazione delle fazioni**: totale identico **48/60** per tutte e quattro le fazioni, ognuna con una dote suprema a 10 evidenziata in oro (Oscuri Poteri, Bestie Versatilità, Trono Velocità, Norvaliss Precisione); Primo Crepuscolo e Cittadella Fantasma senza punteggi, in arrivo.
+- `public/` sostituita con la nuova build dello spazio online (bundle `index-tvebp073.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (72,59 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati (nessuna nuova azione online: i tipi di azione del motore sono gli stessi).
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
 Aggiornamento 28 dicembre 2026, ore 22:50 CET — quarta fazione Norvaliss e lore completa
 - **Nuova quarta fazione giocabile: Norvaliss** (Impero magitecnico) — Sentinella
   (QuadraX 3d2), Cap titan (Colpo fratturante 1d8 a distanza in linea, non perfora,

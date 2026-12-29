@@ -1,4 +1,4 @@
-// server/engine.ts
+// engine.ts
 var ALL_FACTIONS = ["oscuri", "bestie", "trono", "norvaliss"];
 var ROLE = {
   pawn: "Pedone",
@@ -38,7 +38,7 @@ var DEFS = {
       name: "Guardia nera",
       hp: 6,
       atk: "Fendente potente",
-      dice: [3, 3],
+      dice: [2, 4],
       range: "In mischia: in diagonale",
       ability: "<b>Attiva:</b> tocca un alleato adiacente (non se stessa) e gli dona uno scudo immune a danni e abilità. Ogni round può cambiare bersaglio, purché resti intorno alla pedina da proteggere."
     },
@@ -56,7 +56,7 @@ var DEFS = {
       atk: "Luna urlante",
       dice: [2, 6],
       range: "In mischia: un avversario intorno a sé",
-      ability: "<b>Potere del Re</b> (una sola volta, resta fino a fine partita): un alleato o se stesso ottiene +3 danni; il Re perde 2 PF."
+      ability: "<b>Potere del Re — Luna urlante</b> (una sola volta, resta fino a fine partita): un alleato o se stesso ottiene <b>+3 danni permanenti</b>; il Re perde <b>4 PF</b> (le altre fazioni pagano 2 PF). Se il Re ha 4 PF o meno, il costo lo ucciderebbe."
     }
   },
   bestie: {
@@ -81,8 +81,8 @@ var DEFS = {
       hp: 6,
       atk: "Folli artigli",
       dice: [2, 4],
-      range: "In mischia: salta a L come il cavallo e attacca solo atterrando sulla casella della preda",
-      ability: "<b>Passiva:</b> si muove a L come il cavallo degli scacchi, ma attacca <b>solo se atterra sulla casella di un avversario</b>, avvinghiandosi a lui: niente doppio salto, e se atterra su una casella vuota in quel turno non attacca. Se è già avvinghiata a una preda può colpirla di nuovo senza muoversi. Quando colpisce afferra l'avversario: nel turno successivo la pedina afferrata può solo scappare sganciandosi — <b>ma se scappa, in quel turno non può attaccare</b> — oppure il suo giocatore può far agire un altro pezzo. Se resta afferrata, subisce 1 danno a fine del suo turno."
+      range: "Sull'ultima casella della L afferra, occupandola con il nemico; oppure in una casella adiacente intorno a sé, senza afferrare",
+      ability: "<b>Passiva:</b> si muove a L come il cavallo degli scacchi e può attaccare <b>atterrando sulla casella di un avversario</b>, avvinghiandosi a lui: niente doppio salto, e la presa scatta solo sull'ultima casella della L. Se è già avvinghiata a una preda può colpirla di nuovo senza muoversi. Quando afferra l'avversario, nel turno successivo la pedina afferrata può solo scappare sganciandosi — <b>ma se scappa, in quel turno non può attaccare</b> — oppure il suo giocatore può far agire un altro pezzo. Se resta afferrata, subisce 1 danno a fine del suo turno. In alternativa può attaccare un avversario in una <b>casella adiacente intorno a sé</b> con 2d4: lì fa solo i danni, <b>non lo afferra</b> e resta dov'è, anche se lo uccide."
     },
     bishop: {
       name: "Assalitore bestiale",
@@ -99,7 +99,7 @@ var DEFS = {
       atk: "Fuoco del caos",
       dice: [2, 4],
       range: "In mischia: un avversario intorno a sé",
-      ability: "<b>Passiva:</b> finché tutti i Mostri aberranti sono sul campo di battaglia, è immune a danni e abilità."
+      ability: "<b>Passiva:</b> finché <b>nessun Mostro aberrante è morto</b> è <b>immortale</b> (immune a danni e abilità). Morto il <b>primo Aberrante</b>, subisce sempre e solo <b>1 danno per colpo</b> finché non muore anche il <b>secondo</b>; da lì in poi subisce <b>danni normali</b>. La stessa protezione vale per la Torre bestiale che la copia con lo Specchio del caos."
     },
     king: {
       name: "Re agghiacciante",
@@ -107,7 +107,7 @@ var DEFS = {
       atk: "Decapitatore",
       dice: [2, 6],
       range: "In mischia: un avversario intorno a sé",
-      ability: "<b>Potere del Re</b> (una sola volta, resta fino a fine partita): un alleato crea un legame col Re e condivide i danni con lui finché uno dei due non muore; l'eccesso oltre i PF passa alla pedina legata. Il Re perde 2 PF."
+      ability: "<b>Potere del Re — Legame</b> (una sola volta, resta fino a fine partita): un alleato crea un legame col Re e condivide i danni con lui finché uno dei due non muore; l'eccesso oltre i PF passa alla pedina legata. Il Re perde <b>2 PF</b>."
     }
   },
   trono: {
@@ -148,9 +148,9 @@ var DEFS = {
       name: "Fata degli abissi",
       hp: 6,
       atk: "Raggio psichico",
-      dice: [1, 6],
-      range: "In mischia: un avversario intorno a sé; oppure Trama ipnotica a distanza in linea di visuale",
-      ability: "<b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>2 danni fissi</b> e la <b>immobilizza</b>, facendole perdere il turno successivo (non può muoversi né attaccare)."
+      dice: [2, 4],
+      range: "A distanza: prima pedina in linea di visuale, in linea retta o diagonale, senza oltrepassarla; oppure Trama ipnotica, stessa linea di visuale",
+      ability: "<b>Raggio psichico (2d4 a distanza):</b> colpisce la <b>prima pedina</b> in linea di visuale, in linea retta o diagonale, senza oltrepassarla. <b>Attacco alternativo — Trama ipnotica:</b> a qualsiasi distanza in linea retta o diagonale colpisce la <b>prima pedina</b> in linea di visuale, senza oltrepassarla: <b>2 danni fissi</b> e la <b>immobilizza</b>, facendole perdere il turno successivo (non può muoversi né attaccare)."
     },
     king: {
       name: "Signore di Sanguesogno",
@@ -174,9 +174,9 @@ var DEFS = {
       name: "Cap titan",
       hp: 6,
       atk: "Colpo fratturante",
-      dice: [1, 8],
+      dice: [2, 4],
       range: "A distanza: sulla sua verticale o orizzontale, a qualsiasi distanza, non perfora",
-      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il prossimo round <b>non può muoversi</b> a causa dello sparo potente (può però attaccare di nuovo)."
+      ability: "<b>Passiva:</b> il colpo non perfora: colpisce la prima pedina in linea, e un alleato in linea blocca il tiro. Se attacca, il turno successivo è in ricarica: <b>non può né muoversi né attaccare</b> a causa dello sparo potente."
     },
     knight: {
       name: "Mecha pegasus",
@@ -184,7 +184,7 @@ var DEFS = {
       atk: "Colpo ionico",
       dice: [2, 4],
       range: "In mischia: un avversario intorno a sé, in ogni direzione",
-      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima e/o dopo l'attacco</b>, con il normale movimento a L del Cavallo."
+      ability: "<b>Passiva — Propulsori:</b> può muoversi <b>prima oppure dopo l'attacco</b>, mai in entrambi i momenti: niente doppio movimento. Il movimento è il normale a L del Cavallo. Se attacca <b>prima di muoversi</b>, il Colpo ionico fa <b>+1 danni</b>."
     },
     bishop: {
       name: "FORGIATO",
@@ -214,9 +214,9 @@ var DEFS = {
 };
 var MIRROR_OPTIONS = [
   { key: "pawn", label: "Mostro aberrante — Egida aberrante", desc: "3 dadi da 2 in mischia, in linea orizzontale/verticale. Nessuna abilità." },
-  { key: "knight", label: "Bestia rituale — Folli artigli", desc: "2 dadi da 4 in mischia in linea: afferra il nemico occupando la sua casella (può solo scappare senza attaccare quel turno, o far agire un altro pezzo; se resta afferrato, 1 danno a fine del suo turno)." },
+  { key: "knight", label: "Bestia rituale — Folli artigli", desc: "2 dadi da 4 in mischia in linea orizzontale/verticale: colpisce il nemico adiacente in linea senza afferrarlo e restando dov'è (la presa è solo della Bestia rituale sull'ultima casella della L)." },
   { key: "bishop", label: "Assalitore bestiale — Fendenti infuocati", desc: "Sempre 2 danni a distanza: colpisce tutte le pedine sulla linea orizzontale o verticale, fuoco amico compreso. Uno scudo della Guardia nera blocca la linea: chi sta dietro è salvo." },
-  { key: "queen", label: "Signora dei mostri — Fuoco del caos", desc: "2 dadi da 4 in mischia in linea. Immune a danni e abilità finché tutti i Mostri aberranti sono vivi." },
+  { key: "queen", label: "Signora dei mostri — Fuoco del caos", desc: "2 dadi da 4 in mischia in linea. Copia anche la protezione della Signora: immortale finché nessun Aberrante è morto; sempre e solo 1 danno per colpo dopo il primo Aberrante caduto, finché non muore anche il secondo; poi danni normali." },
   { key: "king", label: "Re agghiacciante — Decapitatore", desc: "2 dadi da 6 in mischia in linea: l'arma più pesante (il Potere del Re non si copia)." },
   { key: "none", label: "Non attivare lo Specchio", desc: "Le Torri bestiali non potranno attaccare per tutta la partita." }
 ];
@@ -383,6 +383,30 @@ function pushLog(S, html, cls = "") {
 function allMostriAlive(S) {
   return S.pieces.filter((p) => p.faction === "bestie" && p.type === "pawn").every((p) => p.alive);
 }
+function aberrantiCaduti(S, f) {
+  return S.pieces.filter((p) => p.faction === f && p.type === "pawn" && !p.alive).length;
+}
+function hasSignoraProtection(S, p) {
+  return p.faction === "bestie" && (p.type === "queen" || p.type === "rook" && S.mirror === "queen");
+}
+function signoraReducedDamage(S, p, amount) {
+  if (!hasSignoraProtection(S, p) || amount <= 0)
+    return amount;
+  const fallen = aberrantiCaduti(S, p.faction);
+  if (fallen === 0)
+    return 0;
+  if (fallen === 1)
+    return Math.min(amount, 1);
+  return amount;
+}
+function signoraProtectionText(S, f) {
+  const fallen = aberrantiCaduti(S, f);
+  if (fallen === 0)
+    return "immortale (immune a danni e abilità) finché tutti gli Aberranti sono vivi";
+  if (fallen === 1)
+    return "subisce sempre e solo 1 danno per colpo, finché non muore anche il secondo Aberrante";
+  return "subisce danni normali (due o più Aberranti caduti)";
+}
 function hasShield(S, p) {
   if (p.shieldBy === null)
     return false;
@@ -525,7 +549,9 @@ function attackSpec(S, p, attackId = "primary") {
     return { dice: null, fixed: 2, kind: "trama", atkName: "Trama ipnotica", attackId: "trama" };
   }
   let kind;
-  if (p.type === "pawn")
+  if (p.faction === "trono" && p.type === "queen")
+    kind = "psichico";
+  else if (p.type === "pawn")
     kind = "pawn-diag";
   else if (p.type === "rook")
     kind = p.faction === "norvaliss" ? "orth-ranged" : "orth-adj";
@@ -583,7 +609,7 @@ function incendioOptions(S, p) {
   return out;
 }
 function attackOptions(S, p) {
-  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab)
+  if (!p.alive || p.trapped || p.grabbedBy !== null || p.escapedGrab || p.noMove)
     return [];
   const res = [];
   const dir = directionOf(S, p.faction);
@@ -591,21 +617,21 @@ function attackOptions(S, p) {
   for (const spec of attackSpecs(S, p)) {
     if (spec.kind === "incendio")
       continue;
-    const addPiece = (q) => {
-      res.push({ r: q.r, c: q.c, targetId: q.id, kind: "piece", attackId: spec.attackId });
+    const addPiece = (q, grab = false, noGrab = false) => {
+      res.push({ r: q.r, c: q.c, targetId: q.id, kind: "piece", attackId: spec.attackId, grab, noGrab });
     };
-    const adj = (dirs) => dirs.forEach((d) => {
+    const adj = (dirs, grab = false, noGrab = false) => dirs.forEach((d) => {
       const dr = d[0], dc = d[1];
       if (inB(p.r + dr, p.c + dc))
-        enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
+        enemyAt(p.r + dr, p.c + dc).forEach((q) => addPiece(q, grab, noGrab));
     });
     if (spec.kind === "pawn-diag") {
       [-1, 1].forEach((dc) => {
         if (inB(p.r + dir, p.c + dc))
-          enemyAt(p.r + dir, p.c + dc).forEach(addPiece);
+          enemyAt(p.r + dir, p.c + dc).forEach((q) => addPiece(q));
       });
     } else if (spec.kind === "orth-adj" || spec.kind === "grab-orth") {
-      adj([[-1, 0], [1, 0], [0, -1], [0, 1]]);
+      adj([[-1, 0], [1, 0], [0, -1], [0, 1]], false, spec.kind === "grab-orth");
     } else if (spec.kind === "diag-adj") {
       adj([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
     } else if (spec.kind === "diag-front-both") {
@@ -629,13 +655,21 @@ function attackOptions(S, p) {
           if (!dr && !dc)
             continue;
           if (inB(p.r + dr, p.c + dc))
-            enemyAt(p.r + dr, p.c + dc).forEach(addPiece);
+            enemyAt(p.r + dr, p.c + dc).forEach((q) => addPiece(q));
         }
     } else if (spec.kind === "knight-ranged") {
       adj([[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]);
     } else if (spec.kind === "knight-grab") {
-      enemyAt(p.r, p.c).forEach(addPiece);
-    } else if (spec.kind === "trama") {
+      enemyAt(p.r, p.c).forEach((q) => addPiece(q, true));
+      for (let dr = -1;dr <= 1; dr++)
+        for (let dc = -1;dc <= 1; dc++) {
+          if (!dr && !dc)
+            continue;
+          if (inB(p.r + dr, p.c + dc)) {
+            enemyAt(p.r + dr, p.c + dc).forEach((q) => addPiece(q, false, true));
+          }
+        }
+    } else if (spec.kind === "trama" || spec.kind === "psichico") {
       const dirs = [
         [-1, 0],
         [1, 0],
@@ -651,7 +685,7 @@ function attackOptions(S, p) {
         while (inB(r, c)) {
           const occ = at(S, r, c);
           if (occ.length) {
-            occ.filter((q) => q.faction !== p.faction).forEach(addPiece);
+            occ.filter((q) => q.faction !== p.faction).forEach((q) => addPiece(q));
             break;
           }
           r += d[0];
@@ -665,7 +699,7 @@ function attackOptions(S, p) {
         while (inB(r, c)) {
           const occ = at(S, r, c);
           if (occ.length) {
-            occ.filter((q) => q.faction !== p.faction).forEach(addPiece);
+            occ.filter((q) => q.faction !== p.faction).forEach((q) => addPiece(q));
             break;
           }
           r += d[0];
@@ -694,7 +728,7 @@ function attackOptions(S, p) {
       });
     }
     if (["pawn-diag", "orth-adj", "diag-adj", "diag-front-both", "around", "grab-orth"].includes(spec.kind)) {
-      enemyAt(p.r, p.c).forEach(addPiece);
+      enemyAt(p.r, p.c).forEach((q) => addPiece(q, false, spec.kind === "grab-orth"));
     }
   }
   return res;
@@ -788,7 +822,7 @@ function chooseSacrifice(S, pending) {
     return null;
   const valueOf = (p, hp) => TYPE_RANK[p.type] * 10 + hp + p.bonusDmg * 4;
   const cheapest = [...candidates].sort((a, b) => valueOf(a, a.hp) - valueOf(b, b.hp) || a.id - b.id)[0];
-  return valueOf(victim, victim.maxHp) > valueOf(cheapest, cheapest.hp) ? cheapest.id : null;
+  return valueOf(victim, 1) > valueOf(cheapest, cheapest.hp) ? cheapest.id : null;
 }
 function shouldSacrifice(S, pending) {
   return chooseSacrifice(S, pending) !== null;
@@ -828,6 +862,13 @@ function applyDamage(S, target, amount, sourceLabel, fx) {
     fx.sfx.push("immune");
     return { dealt: 0, immune: true };
   }
+  if (hasSignoraProtection(S, target)) {
+    const reduced = signoraReducedDamage(S, target, amount);
+    if (reduced !== amount) {
+      pushLog(S, "✨ La protezione della <b>Signora dei mostri</b> (" + aberrantiCaduti(S, target.faction) + " Aberranti caduti) riduce il colpo da " + amount + " a <b>" + reduced + "</b> danni: " + signoraProtectionText(S, target.faction) + ".");
+      amount = reduced;
+    }
+  }
   let linkPartner = null;
   if (target.faction === "bestie" && S.linkAllyId !== null) {
     const king = alivePieces(S, "bestie").find((q) => q.type === "king");
@@ -850,7 +891,10 @@ function applyDamage(S, target, amount, sourceLabel, fx) {
       if (imm2)
         pushLog(S, "✨ <b>" + linkPartner.label + "</b> è immune (" + imm2 + "): l'eccesso si dissolve.");
       else {
-        linkPartner.hp -= overflow;
+        const reducedOverflow = signoraReducedDamage(S, linkPartner, overflow);
+        if (reducedOverflow !== overflow)
+          pushLog(S, "✨ La protezione della <b>Signora dei mostri</b> (" + aberrantiCaduti(S, linkPartner.faction) + " Aberranti caduti) riduce l'eccesso da " + overflow + " a <b>" + reducedOverflow + "</b> danni: " + signoraProtectionText(S, linkPartner.faction) + ".");
+        linkPartner.hp -= reducedOverflow;
         pushLog(S, "\uD83D\uDCA5 <b>" + linkPartner.label + "</b> scende a " + Math.max(0, linkPartner.hp) + " PF.");
         if (linkPartner.hp <= 0)
           killPiece(S, linkPartner, fx);
@@ -896,8 +940,9 @@ function kingPaysCost(S, f, fx) {
   const king = alivePieces(S, f).find((q) => q.type === "king");
   if (!king)
     return;
-  king.hp -= 2;
-  pushLog(S, "\uD83D\uDC51 <b>" + king.label + "</b> paga il prezzo del potere: −2 PF → " + Math.max(0, king.hp) + " PF.", factionClass(f));
+  const cost = f === "oscuri" ? 4 : 2;
+  king.hp -= cost;
+  pushLog(S, "\uD83D\uDC51 <b>" + king.label + "</b> paga il prezzo del potere: −" + cost + " PF → " + Math.max(0, king.hp) + " PF.", factionClass(f));
   if (king.hp <= 0)
     killPiece(S, king, fx);
 }
@@ -1003,8 +1048,10 @@ function doAttack(S, attacker, opt, fx) {
   if (!spec)
     return null;
   const bonus = S.pawnBonus[attacker.faction] + attacker.bonusDmg;
+  const pegBonus = attacker.faction === "norvaliss" && attacker.type === "knight" && S.movedId !== attacker.id ? 1 : 0;
+  const willGrab = spec.kind === "knight-grab" && !!opt.grab;
   pushLog(S, FACTION[attacker.faction].icon + " <b>" + attacker.label + "</b> usa <b>" + spec.atkName + "</b>!", factionClass(attacker.faction));
-  fx.sfx.push("attack:" + attacker.faction + ":" + (spec.kind === "orth-ranged" ? "cannon" : spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire" : spec.kind === "knight-ranged" || spec.kind === "trama" || spec.kind === "diag-front-both" ? "magic" : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab" : "slash"));
+  fx.sfx.push("attack:" + attacker.faction + ":" + (spec.kind === "orth-ranged" ? "cannon" : spec.kind === "line-diag" || spec.kind === "line-orth" ? "fire" : spec.kind === "knight-ranged" || spec.kind === "trama" || spec.kind === "psichico" || spec.kind === "diag-front-both" ? "magic" : spec.kind === "knight-grab" || spec.kind === "grab-orth" ? "grab" : "slash"));
   let faces, sum, sides;
   if (spec.fixed) {
     faces = [spec.fixed];
@@ -1016,9 +1063,9 @@ function doAttack(S, attacker, opt, fx) {
     faces = Array.from({ length: n }, () => rollDie(sd));
     sum = faces.reduce((a, b) => a + b, 0);
   }
-  const total = sum + bonus;
-  if (bonus)
-    pushLog(S, "\uD83C\uDFB2 Dadi: " + faces.join(" + ") + " = " + sum + ", più <b>+" + bonus + " bonus</b> → <b>" + total + " danni</b>.");
+  const total = sum + bonus + pegBonus;
+  if (bonus || pegBonus)
+    pushLog(S, "\uD83C\uDFB2 Dadi: " + faces.join(" + ") + " = " + sum + (bonus ? ", più <b>+" + bonus + " bonus</b>" : "") + (pegBonus ? ", più <b>+1</b> perché il Mecha pegasus attacca <b>prima di muoversi</b>" : "") + " → <b>" + total + " danni</b>.");
   else if (!spec.fixed)
     pushLog(S, "\uD83C\uDFB2 Dadi: " + faces.join(" + ") + " = <b>" + total + " danni</b>.");
   else
@@ -1054,7 +1101,7 @@ function doAttack(S, attacker, opt, fx) {
     const target = piece(S, opt.targetId);
     if (target && target.alive) {
       const res = applyDamage(S, target, total, spec.atkName, fx);
-      if (res.immune && spec.kind === "knight-grab") {
+      if (res.immune && willGrab) {
         pushLog(S, "✊ <b>" + attacker.label + "</b> è atterrata su <b>" + target.label + "</b>, ma è immune: non riesce ad avvinghiarsi e la preda resta libera.");
       }
       if (!res.immune) {
@@ -1078,9 +1125,9 @@ function doAttack(S, attacker, opt, fx) {
             pushLog(S, "\uD83E\uDE78\uD83C\uDF00 <b>" + target.label + "</b> è immobilizzato dalla Trama ipnotica: perderà il turno successivo, senza muoversi né attaccare.", "t");
           }
         }
-        if ((spec.kind === "knight-grab" || spec.kind === "grab-orth") && target.alive && conditionImmune(target)) {
+        if (willGrab && target.alive && conditionImmune(target)) {
           pushLog(S, "\uD83E\uDDFF Il <b>Talismano resiliente</b> protegge <b>" + target.label + "</b>: subisce i danni ma non può essere afferrata.", "n");
-        } else if (spec.kind === "knight-grab" || spec.kind === "grab-orth") {
+        } else if (willGrab) {
           if (attacker.grabbing !== null && attacker.grabbing !== target.id) {
             const old = piece(S, attacker.grabbing);
             if (old && old.grabbedBy === attacker.id)
@@ -1099,6 +1146,8 @@ function doAttack(S, attacker, opt, fx) {
           } else {
             pushLog(S, "✊ <b>" + attacker.label + "</b> occupa la casella della preda caduta.");
           }
+        } else if (opt.noGrab) {
+          pushLog(S, "\uD83D\uDC3E <b>" + attacker.label + "</b> colpisce <b>" + target.label + "</b> da <b>adiacente</b>: solo danni, <b>non afferra</b> e resta dov'è.");
         }
       }
     }
@@ -1106,10 +1155,14 @@ function doAttack(S, attacker, opt, fx) {
   S.attacked = true;
   if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "rook") {
     attacker.noMoveNext = true;
-    pushLog(S, "\uD83D\uDD0B Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il prossimo round non potrà muoversi (potrà però attaccare di nuovo).", "n");
+    pushLog(S, "\uD83D\uDD0B Lo sparo potente del <b>Cap titan</b> lo lascia in ricarica: il turno successivo non potrà né muoversi né attaccare.", "n");
   }
   if (attacker.alive && attacker.faction === "norvaliss" && attacker.type === "knight" && !attacker.trapped) {
-    S.propulsoriId = attacker.id;
+    if (S.movedId === attacker.id) {
+      pushLog(S, "⚙️\uD83D\uDE80 <b>Propulsori:</b> il Mecha pegasus si è già mosso prima dell'attacco, quindi ora resta fermo: niente doppio movimento.", "n");
+    } else {
+      S.propulsoriId = attacker.id;
+    }
   }
   refreshShields(S);
   return {
@@ -1171,7 +1224,7 @@ function endTurn(S, auto, fx) {
     p.noMove = !!p.noMoveNext;
     p.noMoveNext = false;
     if (p.noMove) {
-      pushLog(S, "\uD83D\uDD0B <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo round non può muoversi.", "n");
+      pushLog(S, "\uD83D\uDD0B <b>" + p.label + "</b> è in ricarica dopo il Colpo fratturante: in questo turno non può né muoversi né attaccare.", "n");
     }
   });
   refreshShields(S);
@@ -1579,6 +1632,8 @@ function applyGameAction(S, actor, action) {
         return fail("Il Mecha pegasus è bloccato: niente Propulsori in questo turno.");
       if (peg.grabbedBy !== null)
         return fail("Il Mecha pegasus è nella presa della Bestia rituale: niente Propulsori.");
+      if (S.movedId === peg.id)
+        return fail("Il Mecha pegasus si è già mosso prima dell'attacco: niente doppio movimento.");
       S.propulsoriActive = true;
       S.phase = "move";
       pushLog(S, "⚙️\uD83D\uDE80 <b>Propulsori!</b> Il Mecha pegasus può muoversi ancora dopo l'attacco, col normale salto a L.", "n");
@@ -1637,6 +1692,7 @@ export {
   FACTION,
   MIRROR_OPTIONS,
   ROLE,
+  aberrantiCaduti,
   alivePieces,
   allMostriAlive,
   applyDamage,
@@ -1656,6 +1712,7 @@ export {
   factionClass,
   freshState,
   hasShield,
+  hasSignoraProtection,
   inB,
   incendioOptions,
   incendioSquares,
@@ -1672,5 +1729,7 @@ export {
   sacrificeCandidates,
   setupPieces,
   shouldSacrifice,
+  signoraProtectionText,
+  signoraReducedDamage,
   sqName
 };
