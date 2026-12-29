@@ -35,6 +35,12 @@ Aggiornamento 28 dicembre 2026, ore 23:21 CET — correzioni Norvaliss di Raffae
 - `public/` sostituita con la nuova build (bundle `index-hsrpbjcy.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (68,70 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
 - **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
 
+Aggiornamento 29 dicembre 2026, ore 22:25 CET — audio dei tutorial sistemato (v41)
+- **Tutorial narrati: audio sistemato.** Le 36 tracce `tut-*.mp3` (9 per fazione, voce approvata stile Soul Calibur) ora si **ri-ascoltano da zero**: se la stessa traccia è già caricata, riparte da `currentTime = 0` invece di restare ferma alla fine. Inoltre all'apertura del tutorial le **9 tracce della fazione vengono precaricate** (`preload = "auto"`), così a ogni tappa la voce parte subito, senza attese di rete.
+- Regole, fazioni, testi e tutorial invariati rispetto alla v38: 4 fazioni giocabili (Oscuri, Bestie del Caos, Trono di Sangue e Sogni, Norvaliss), Primo Crepuscolo e Cittadella Fantasma "in arrivo", schede di valutazione 48/60 sotto ogni fazione, regole finali di bilanciamento (Re Oscuri 4 PF, Bestia adiacente 2d4 senza presa, Guardia nera e Cap titan 2d4, Pegasus +1, Grido 2 PF, Fata 2d4, Signora a scalini, legame 2 PF, Luna +3).
+- `public/` sostituita con la nuova build v41 dello spazio online (bundle `index-fcxs2c92.js`, 2D, senza THREE); `server/` invariato: `server/engine.ts` e `server/collectibles.ts` sono byte-identici alle sorgenti dello spazio e i `.mjs` compilati sono già allineati (verifica con ricompilazione in `/tmp`: `collectibles.mjs` identico, `engine.mjs` identico a meno del commento col percorso sorgente).
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
 Aggiornamento 29 dicembre 2026, ore 21:35 CET — nuove regole di bilanciamento (modello matematico v2)
 - **Re Oscuri, Potere del Re — Luna urlante**: ora costa **4 PF** (le altre fazioni pagano 2 PF) e dà +3 danni permanenti a un alleato o a se stesso; se il Re ha 4 PF o meno, il costo lo ucciderebbe.
 - **Bestia rituale**: può attaccare un avversario in una **casella adiacente** intorno a sé con 2d4 **senza afferrarlo** (solo danni, resta dov'è); la presa resta solo sull'ultima casella della L.
