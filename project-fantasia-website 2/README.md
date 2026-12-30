@@ -10,6 +10,30 @@ Versione del gioco inclusa: quella attuale dello spazio
 `project-fantasia-online` (voce Jaina con paura e aggressività, pulsante
 schermo intero, Bestia rituale corretta, manifesto PWA).
 
+Aggiornamento 30 dicembre 2026, ore 13:15 CET — Specchio del Caos rivisto (v45)
+- **Specchio del Caos: solo i danni, non le abilità.** Le Torri bestiali copiano **solo l'arma** dell'alleato scelto: copiando la **Signora dei mostri** prendono solo il Fuoco del caos 2d4 — **niente immortalità e niente -1 danno** (la protezione resta solo della Signora vera); copiando il **Re** prendono solo il Decapitatore 2d6, il Potere del Re non si copia. La Signora vera resta immortale finché nessun Aberrante è morto, poi -1 danno dopo il primo caduto e danni pieni dopo il secondo.
+- **Unica eccezione — Bestia rituale:** la Torre che la copia attacca come lei: se **atterra in linea sulla casella di un nemico lo afferra occupandola**, mentre in casella **adiacente in linea** fa solo i danni, senza afferrare.
+- **Gittata copiata:** la Torre-Specchio usa la **gittata dell'arma copiata, vincolata al suo movimento da Torre** (linee rette orizzontali/verticali): copiando l'Assalitore fa **2 danni perforanti a distanza** in linea retta; copiando Regina, Re o pedone colpisce in mischia adiacente in linea.
+- **Scudo che blocca la linea:** l'attacco in linea dell'Assalitore (e della Torre-Specchio che lo copia) è perforante, ma si ferma sulla **prima pedina con lo scudo** della Guardia nera: **quella pedina subisce i danni** e le pedine dietro non vengono colpite. Lo scudo protegge ancora da tutti gli altri attacchi; l'immortalità della Signora resta intatta anche in linea.
+- Regolamento, schede dei pezzi, tutorial (Bestie e tattica Oscuri) e IA aggiornati con le nuove regole (verificate nel codice dello spazio con 38/38 scenari passati; la suite precedente con la vecchia regola — protezione copiata dalla Torre — è superata).
+- `public/` sostituita con la nuova build dello spazio online (bundle `index-m95aep5r.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (73,77 KB, diff limitato alle tre regole); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+- **Nota**: le tre tracce audio dei tutorial del Trono con testo cambiato (`tut-trono-6/8/9`) narrano ancora le vecchie regole e vanno ri-registrate con la voce approvata (come già segnalato il 29 dicembre).
+
+Aggiornamento 30 dicembre 2026, ore 12:56 CET — Signora dei mostri e Potere del Re degli Oscuri (v44, contenuto dello spazio online v45)
+- **Signora dei mostri (Regina delle Bestie)**: **immortale** finché **nessun** Mostro aberrante è morto. Morto il **primo Aberrante**, subisce **1 danno in meno da qualsiasi colpo** (un colpo da 1 danno non le fa alcun danno, ustione e presa comprese) finché non muore anche il **secondo**; da due caduti in poi subisce **danni pieni**. La stessa protezione vale per la Torre bestiale che la copia con lo Specchio del caos. Prima, dopo il primo Aberrante caduto, subiva sempre e solo 1 danno per colpo.
+- **Re oscuro, Potere del Re — Luna urlante**: ora costa **3 PF** (era 4 PF) e dà sempre **+3 danni permanenti** a un alleato o a se stesso; se il Re ha 3 PF o meno, il costo lo ucciderebbe. Le altre fazioni pagano 2 PF, invariato.
+- Regolamento, schede dei pezzi, tutorial e IA aggiornati con le nuove regole (verificate nel codice dello spazio con 21/21 scenari passati).
+- `public/` sostituita con la nuova build v45 dello spazio online (bundle `index-61x31pws.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (72,97 KB, diff rispetto al precedente limitato alle due regole); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati (nessuna nuova azione online, `collectibles.ts` byte-identico alla sorgente dello spazio).
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
+Aggiornamento 29 dicembre 2026, ore 23:07 CET — Fata degli abissi rivista, interfaccia in partita alleggerita (v43)
+- **Fata degli abissi**: Raggio psichico ora **2d4 in mischia** (un avversario intorno a sé, in ogni direzione; prima era 2d4 a distanza in linea di visuale). **Trama ipnotica** ora fa **1 dado da 6** e **congela** il bersaglio, che perde il turno successivo (prima: 2 danni fissi + immobilizza). Il congelamento non vale contro il Talismano resiliente della Regina Cremisi, che subisce solo i danni.
+- **Interfaccia in partita**: **intestazione rimossa** in partita e **pannello azioni in basso compattato**, per dare più spazio alla scacchiera.
+- Regole, fazioni, testi e tutorial per il resto invariati: 4 fazioni giocabili (Oscuri, Bestie del Caos, Trono di Sangue e Sogni, Norvaliss), Primo Crepuscolo e Cittadella Fantasma "in arrivo".
+- `public/` sostituita con la nuova build v43 dello spazio online (bundle `index-1b2dy983.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (72,63 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
 Aggiornamento 26 dicembre 2026, ore 15:52 CET — atmosfera fantasy
 "Luna di Sangue": menù con castello gotico sotto la luna piena, petali
 di rosa che cadono e nebbia bassa, scacchiera lucida di marmo nero e
@@ -33,6 +57,12 @@ Aggiornamento 28 dicembre 2026, ore 23:21 CET — correzioni Norvaliss di Raffae
 - **Mecha pegasus, Propulsori**: può muoversi **prima dell'attacco OPPURE dopo l'attacco, mai in entrambi i momenti** (niente doppio movimento). Se si è già mosso prima di attaccare, dopo l'attacco resta fermo e il pulsante Propulsori non compare; se attacca senza essersi mosso, il pulsante compare e il movimento extra resta possibile. L'IA segue la stessa regola.
 - Testi aggiornati ovunque (schede dei pezzi, regole, suggerimenti in partita, registri di gioco).
 - `public/` sostituita con la nuova build (bundle `index-hsrpbjcy.js`, 2D, senza THREE); `server/engine.ts` aggiornato e `server/engine.mjs` ricompilato (68,70 KB); `server.mjs`, `server/collectibles.*` e `render.yaml` invariati.
+- **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
+
+Aggiornamento 29 dicembre 2026, ore 22:25 CET — audio dei tutorial sistemato (v41)
+- **Tutorial narrati: audio sistemato.** Le 36 tracce `tut-*.mp3` (9 per fazione, voce approvata stile Soul Calibur) ora si **ri-ascoltano da zero**: se la stessa traccia è già caricata, riparte da `currentTime = 0` invece di restare ferma alla fine. Inoltre all'apertura del tutorial le **9 tracce della fazione vengono precaricate** (`preload = "auto"`), così a ogni tappa la voce parte subito, senza attese di rete.
+- Regole, fazioni, testi e tutorial invariati rispetto alla v38: 4 fazioni giocabili (Oscuri, Bestie del Caos, Trono di Sangue e Sogni, Norvaliss), Primo Crepuscolo e Cittadella Fantasma "in arrivo", schede di valutazione 48/60 sotto ogni fazione, regole finali di bilanciamento (Re Oscuri 4 PF, Bestia adiacente 2d4 senza presa, Guardia nera e Cap titan 2d4, Pegasus +1, Grido 2 PF, Fata 2d4, Signora a scalini, legame 2 PF, Luna +3).
+- `public/` sostituita con la nuova build v41 dello spazio online (bundle `index-fcxs2c92.js`, 2D, senza THREE); `server/` invariato: `server/engine.ts` e `server/collectibles.ts` sono byte-identici alle sorgenti dello spazio e i `.mjs` compilati sono già allineati (verifica con ricompilazione in `/tmp`: `collectibles.mjs` identico, `engine.mjs` identico a meno del commento col percorso sorgente).
 - **Nota**: il `CREATOR_CODE` su Render va ancora creato da Raffo (non è nel codice né nel repo).
 
 Aggiornamento 29 dicembre 2026, ore 21:35 CET — nuove regole di bilanciamento (modello matematico v2)
